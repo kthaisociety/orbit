@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/kthaisociety/growth-portal/internal/auth"
-	"github.com/kthaisociety/growth-portal/internal/database/databasetest"
+	"github.com/kthaisociety/orbit/internal/auth"
+	"github.com/kthaisociety/orbit/internal/database/databasetest"
 )
 
 func newSessions(t *testing.T, db *gorm.DB, seed string) *auth.Sessions {

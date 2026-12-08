@@ -6,7 +6,7 @@ import (
 	"cmp"
 	"slices"
 
-	"github.com/kthaisociety/growth-portal/internal/lumaservice"
+	"github.com/kthaisociety/orbit/internal/lumaservice"
 )
 
 // countedTypes are the question types summarised. Only choice questions: free-text answers could

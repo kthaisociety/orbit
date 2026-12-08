@@ -9,7 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/kthaisociety/growth-portal/internal/auth"
+	"github.com/kthaisociety/orbit/internal/auth"
 )
 
 // noticeCookie holds only a reason word (never an error or claim), so the page may read it.

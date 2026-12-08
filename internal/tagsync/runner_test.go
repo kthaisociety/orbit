@@ -12,9 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	"github.com/kthaisociety/growth-portal/internal/database/databasetest"
-	"github.com/kthaisociety/growth-portal/internal/lumaservice"
-	"github.com/kthaisociety/growth-portal/internal/tagging"
+	"github.com/kthaisociety/orbit/internal/database/databasetest"
+	"github.com/kthaisociety/orbit/internal/lumaservice"
+	"github.com/kthaisociety/orbit/internal/tagging"
 )
 
 // fakeLuma applies writes to its members, as Luma would, so a run can be verified. failOn fails the nth.

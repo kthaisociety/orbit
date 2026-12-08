@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/kthaisociety/growth-portal/internal/lumaservice"
+	"github.com/kthaisociety/orbit/internal/lumaservice"
 )
 
 // As in Python: University, Gender and Interest are matched by label only; Graduation and Programme by

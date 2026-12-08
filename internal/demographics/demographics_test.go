@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/kthaisociety/growth-portal/internal/lumaservice"
+	"github.com/kthaisociety/orbit/internal/lumaservice"
 )
 
 func answer(id, label, typ string, values ...string) lumaservice.Answer {

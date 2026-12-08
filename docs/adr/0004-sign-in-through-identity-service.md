@@ -49,8 +49,9 @@ Growth team role or group.
 - **The public health check** says only healthy or unhealthy; the cause goes to the log.
 
 ## Consequences
-- Who may use Orbit is a secret in OpenBao (the email lists), not a public `project.yaml` line. Changing
-  it is a secret change and a redeploy.
+- Who may use Orbit is in `deployments`' `project.yaml`, not OpenBao: it decides who sees member data,
+  so every change is a reviewed PR. The lists aren't secret, since signing in still needs a kthais.com
+  account.
 - Orbit starts without identity being reachable: discovery happens at the first sign-in.
 - Each environment needs its own identity client. Production can't sign in until identity production
   runs.

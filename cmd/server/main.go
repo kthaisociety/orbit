@@ -14,14 +14,14 @@ import (
 
 	"github.com/joho/godotenv"
 
-	"github.com/kthaisociety/growth-portal/frontend"
-	"github.com/kthaisociety/growth-portal/internal/auth"
-	"github.com/kthaisociety/growth-portal/internal/config"
-	"github.com/kthaisociety/growth-portal/internal/database"
-	"github.com/kthaisociety/growth-portal/internal/handlers"
-	"github.com/kthaisociety/growth-portal/internal/lumaservice"
-	"github.com/kthaisociety/growth-portal/internal/tagging"
-	"github.com/kthaisociety/growth-portal/internal/tagsync"
+	"github.com/kthaisociety/orbit/frontend"
+	"github.com/kthaisociety/orbit/internal/auth"
+	"github.com/kthaisociety/orbit/internal/config"
+	"github.com/kthaisociety/orbit/internal/database"
+	"github.com/kthaisociety/orbit/internal/handlers"
+	"github.com/kthaisociety/orbit/internal/lumaservice"
+	"github.com/kthaisociety/orbit/internal/tagging"
+	"github.com/kthaisociety/orbit/internal/tagsync"
 )
 
 func main() {

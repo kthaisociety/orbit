@@ -1,4 +1,4 @@
-module github.com/kthaisociety/growth-portal
+module github.com/kthaisociety/orbit
 
 go 1.26.3
 

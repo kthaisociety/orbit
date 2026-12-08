@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/kthaisociety/growth-portal/internal/auth"
+	"github.com/kthaisociety/orbit/internal/auth"
 )
 
 const (

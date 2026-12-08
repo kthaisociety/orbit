@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/kthaisociety/growth-portal/internal/auth"
-	"github.com/kthaisociety/growth-portal/internal/lumaservice"
+	"github.com/kthaisociety/orbit/internal/auth"
+	"github.com/kthaisociety/orbit/internal/lumaservice"
 )
 
 type fakeMembers struct {

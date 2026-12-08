@@ -8,8 +8,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/kthaisociety/growth-portal/internal/auth"
-	"github.com/kthaisociety/growth-portal/internal/tagsync"
+	"github.com/kthaisociety/orbit/internal/auth"
+	"github.com/kthaisociety/orbit/internal/tagsync"
 )
 
 type Sync interface {

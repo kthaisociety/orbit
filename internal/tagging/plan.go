@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/kthaisociety/growth-portal/internal/lumaservice"
+	"github.com/kthaisociety/orbit/internal/lumaservice"
 )
 
 type Definition struct {

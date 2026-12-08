@@ -7,8 +7,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/kthaisociety/growth-portal/internal/database"
-	"github.com/kthaisociety/growth-portal/internal/database/databasetest"
+	"github.com/kthaisociety/orbit/internal/database"
+	"github.com/kthaisociety/orbit/internal/database/databasetest"
 )
 
 func TestMigrationsApplyToAnEmptyDatabaseAndRerunAsANoOp(t *testing.T) {

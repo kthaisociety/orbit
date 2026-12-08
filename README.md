@@ -90,8 +90,8 @@ All from env, read by the Go server ([PCR 0001](docs/pcr/0001-config-from-env.md
 | `OIDC_ISSUER` | no | with `google`, `https://accounts.google.com` (the default, and the only value accepted outside local); with `identity-service`, e.g. `https://identity-staging.kthais.com` |
 | `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | yes | Orbit's OAuth client with the provider, one per environment; changing it signs everyone out |
 | `SESSION_ENCRYPTION_KEY` | yes | 32 random bytes, base64 (`openssl rand -base64 32`); signs sign-in flow cookies and encrypts stored ID tokens; required with OIDC, one per environment |
-| `ORBIT_ALLOWED_EMAILS` | yes (names people) | who may use Orbit, comma-separated; empty lets nobody in |
-| `ORBIT_SYNC_EMAILS` | yes (names people) | who may also refresh the Luma tags; must be a subset of the above |
+| `ORBIT_ALLOWED_EMAILS` | no | who may use Orbit, comma-separated; empty lets nobody in. Deployed: in `deployments`' `project.yaml`, changed by reviewed PR |
+| `ORBIT_SYNC_EMAILS` | no | who may also refresh the Luma tags; must be a subset of the above. Deployed: as above |
 | `SIGN_IN_DOMAIN` | no | e.g. `kthais.com`: emails must be in this domain; with `google`, also the Workspace (`hd`) accounts must belong to. Set it wherever Orbit runs with Google |
 | `DEV_USER_EMAIL` | no | local development only: signs every request in as this user; refused unless `APP_ENV=local`, a loopback `HOST` and no OIDC client |
 | `HOST`, `PORT` | no | default all interfaces, `8000` |
@@ -99,7 +99,7 @@ All from env, read by the Go server ([PCR 0001](docs/pcr/0001-config-from-env.md
 ## Delivery
 
 Like every KTHAIS app ([infrastructure/docs/app-delivery.md](https://github.com/kthaisociety/infrastructure/blob/main/docs/app-delivery.md)):
-PRs need a Conventional Commit title; every merge to `main` builds `ghcr.io/kthaisociety/growth-portal:sha-<7>`
+PRs need a Conventional Commit title; every merge to `main` builds `ghcr.io/kthaisociety/orbit:sha-<7>`
 and deploys it to staging; merging the release PR releases `X.Y.Z` for production. Frontend and backend
 share one version.
 

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kthaisociety/growth-portal/internal/lumaservice"
-	"github.com/kthaisociety/growth-portal/internal/tagging"
+	"github.com/kthaisociety/orbit/internal/lumaservice"
+	"github.com/kthaisociety/orbit/internal/tagging"
 )
 
 type Source interface {

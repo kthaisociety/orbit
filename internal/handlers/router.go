@@ -12,9 +12,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/kthaisociety/growth-portal/internal/auth"
-	"github.com/kthaisociety/growth-portal/internal/demographics"
-	"github.com/kthaisociety/growth-portal/internal/lumaservice"
+	"github.com/kthaisociety/orbit/internal/auth"
+	"github.com/kthaisociety/orbit/internal/demographics"
+	"github.com/kthaisociety/orbit/internal/lumaservice"
 )
 
 // Members is what the handlers need from luma-service. *lumaservice.Client implements it.

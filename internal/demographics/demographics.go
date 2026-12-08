@@ -13,9 +13,11 @@ import (
 // identify people, and sign-in is still simulated (docs/pcr/0006).
 var countedTypes = map[string]bool{"select": true}
 
+// Summary keeps the answer-based Questions unchanged for compatibility; the UI shows Normalized.
 type Summary struct {
 	MemberCount int               `json:"member_count"`
 	Questions   []QuestionSummary `json:"questions"`
+	Normalized  Normalized        `json:"normalized"`
 }
 
 type QuestionSummary struct {
@@ -61,7 +63,7 @@ func Summarize(members []lumaservice.Member) Summary {
 		}
 	}
 
-	summary := Summary{MemberCount: len(members), Questions: []QuestionSummary{}}
+	summary := Summary{MemberCount: len(members), Questions: []QuestionSummary{}, Normalized: SummarizeTags(members)}
 	for _, id := range order {
 		q := questions[id]
 		values := make([]ValueCount, 0, len(q.counts))

@@ -5,6 +5,7 @@ package handlers
 import (
 	"context"
 	"io/fs"
+	"log"
 	"net/http"
 	"path"
 	"strings"
@@ -26,30 +27,37 @@ type Deps struct {
 	PingDB  func(ctx context.Context) error
 	// Frontend is the built frontend (frontend.Dist()).
 	Frontend fs.FS
-	// DevUser is who every request is signed in as until identity-service is live (docs/pcr/0006). Nil
-	// refuses every request but health.
-	DevUser *auth.User
+	Guard    *auth.Guard
+	// OIDC is nil only in local development with the dev user.
+	OIDC      *auth.OIDC
+	PublicURL string
+	Sync      Sync
 }
 
 func NewRouter(d Deps) *gin.Engine {
 	r := gin.New()
-	r.Use(gin.Logger(), gin.Recovery())
+	r.Use(gin.Logger(), gin.Recovery(), auth.SecurityHeaders())
+
+	authRoutes(r, d)
 
 	api := r.Group("/api")
 	api.GET("/health", health(d.PingDB))
 
-	signedIn := api.Group("", auth.Middleware(d.DevUser))
+	signedIn := api.Group("", d.Guard.RequireUser(), auth.SameOrigin(d.PublicURL))
 	signedIn.GET("/me", me)
 	signedIn.GET("/community/demographics", communityDemographics(d.Members))
+	syncRoutes(signedIn, d.Sync)
 
 	r.NoRoute(frontend(d.Frontend))
 	return r
 }
 
+// health is public: the cause of a failure goes to the log, never to the caller.
 func health(pingDB func(ctx context.Context) error) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if err := pingDB(c.Request.Context()); err != nil {
-			c.JSON(http.StatusServiceUnavailable, gin.H{"service": "growth-portal", "status": "unhealthy", "database": err.Error()})
+			log.Printf("health: %v", err)
+			c.JSON(http.StatusServiceUnavailable, gin.H{"service": "growth-portal", "status": "unhealthy"})
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{"service": "growth-portal", "status": "healthy"})
@@ -79,7 +87,7 @@ func frontend(dist fs.FS) gin.HandlerFunc {
 	files := http.FileServerFS(dist)
 	return func(c *gin.Context) {
 		p := c.Request.URL.Path
-		if p == "/api" || strings.HasPrefix(p, "/api/") {
+		if p == "/api" || strings.HasPrefix(p, "/api/") || p == "/auth" || strings.HasPrefix(p, "/auth/") {
 			c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
 			return
 		}

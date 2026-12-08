@@ -1,0 +1,904 @@
+{
+ "source_sha256": "7421f6b2390cff991c74f9b3f9e2a5dcafc14f41b1dbeb26bc6854d43a770665",
+ "cases": [
+  {
+   "name": "complete, canonical programme",
+   "answers": [
+    {
+     "question_id": "2ariqd6m",
+     "label": "University",
+     "type": "select",
+     "values": [
+      "KTH Royal Institute of Technology"
+     ]
+    },
+    {
+     "question_id": "3sktiffj",
+     "label": "Expected graduation year",
+     "type": "select",
+     "values": [
+      "2027"
+     ]
+    },
+    {
+     "question_id": "imcjrjsp",
+     "label": "Programme",
+     "type": "select",
+     "values": [
+      "Aircraft Operations Engineer Programme"
+     ]
+    },
+    {
+     "question_id": "9wix9hco",
+     "label": "Gender",
+     "type": "select",
+     "values": [
+      "Female"
+     ]
+    },
+    {
+     "question_id": "gnkczeuz",
+     "label": "Areas of interest",
+     "type": "select",
+     "values": [
+      "Machine Learning",
+      "Robotics & Autonomous Systems"
+     ]
+    }
+   ],
+   "tags": [
+    "Field: Transport / Mobility / Aerospace / Maritime",
+    "Gender: Female",
+    "Graduation: 2027",
+    "Interest: Machine Learning",
+    "Interest: Robotics & Autonomous Systems",
+    "University: KTH Royal Institute of Technology"
+   ]
+  },
+  {
+   "name": "several universities and interests",
+   "answers": [
+    {
+     "question_id": "2ariqd6m",
+     "label": "University",
+     "type": "select",
+     "values": [
+      "KTH Royal Institute of Technology",
+      "Stockholm University"
+     ]
+    },
+    {
+     "question_id": "3sktiffj",
+     "label": "Expected graduation year",
+     "type": "select",
+     "values": [
+      "2027"
+     ]
+    },
+    {
+     "question_id": "imcjrjsp",
+     "label": "Programme",
+     "type": "select",
+     "values": [
+      "Aircraft Operations Engineer Programme"
+     ]
+    },
+    {
+     "question_id": "9wix9hco",
+     "label": "Gender",
+     "type": "select",
+     "values": [
+      "Female"
+     ]
+    },
+    {
+     "question_id": "gnkczeuz",
+     "label": "Areas of interest",
+     "type": "select",
+     "values": [
+      "NLP",
+      "Machine Learning",
+      "NLP"
+     ]
+    }
+   ],
+   "tags": [
+    "Field: Transport / Mobility / Aerospace / Maritime",
+    "Gender: Female",
+    "Graduation: 2027",
+    "Interest: Machine Learning",
+    "Interest: NLP",
+    "University: KTH Royal Institute of Technology",
+    "University: Stockholm University"
+   ]
+  },
+  {
+   "name": "old programme name mapped to canonical",
+   "answers": [
+    {
+     "question_id": "2ariqd6m",
+     "label": "University",
+     "type": "select",
+     "values": [
+      "KTH Royal Institute of Technology"
+     ]
+    },
+    {
+     "question_id": "3sktiffj",
+     "label": "Expected graduation year",
+     "type": "select",
+     "values": [
+      "2027"
+     ]
+    },
+    {
+     "question_id": "imcjrjsp",
+     "label": "Programme",
+     "type": "select",
+     "values": [
+      "Bachelor's Programme in Business  Engineering"
+     ]
+    },
+    {
+     "question_id": "9wix9hco",
+     "label": "Gender",
+     "type": "select",
+     "values": [
+      "Female"
+     ]
+    },
+    {
+     "question_id": "gnkczeuz",
+     "label": "Areas of interest",
+     "type": "select",
+     "values": [
+      "Machine Learning",
+      "Robotics & Autonomous Systems"
+     ]
+    }
+   ],
+   "tags": [
+    "Field: Business / Management / Entrepreneurship",
+    "Field: Industrial / Production",
+    "Gender: Female",
+    "Graduation: 2027",
+    "Interest: Machine Learning",
+    "Interest: Robotics & Autonomous Systems",
+    "University: KTH Royal Institute of Technology"
+   ]
+  },
+  {
+   "name": "interdisciplinary programme, several fields",
+   "answers": [
+    {
+     "question_id": "2ariqd6m",
+     "label": "University",
+     "type": "select",
+     "values": [
+      "KTH Royal Institute of Technology"
+     ]
+    },
+    {
+     "question_id": "3sktiffj",
+     "label": "Expected graduation year",
+     "type": "select",
+     "values": [
+      "2027"
+     ]
+    },
+    {
+     "question_id": "imcjrjsp",
+     "label": "Programme",
+     "type": "select",
+     "values": [
+      "Bachelor's Programme in Business Engineering"
+     ]
+    },
+    {
+     "question_id": "9wix9hco",
+     "label": "Gender",
+     "type": "select",
+     "values": [
+      "Female"
+     ]
+    },
+    {
+     "question_id": "gnkczeuz",
+     "label": "Areas of interest",
+     "type": "select",
+     "values": [
+      "Machine Learning",
+      "Robotics & Autonomous Systems"
+     ]
+    }
+   ],
+   "tags": [
+    "Field: Business / Management / Entrepreneurship",
+    "Field: Industrial / Production",
+    "Gender: Female",
+    "Graduation: 2027",
+    "Interest: Machine Learning",
+    "Interest: Robotics & Autonomous Systems",
+    "University: KTH Royal Institute of Technology"
+   ]
+  },
+  {
+   "name": "unknown programme, no field",
+   "answers": [
+    {
+     "question_id": "2ariqd6m",
+     "label": "University",
+     "type": "select",
+     "values": [
+      "KTH Royal Institute of Technology"
+     ]
+    },
+    {
+     "question_id": "3sktiffj",
+     "label": "Expected graduation year",
+     "type": "select",
+     "values": [
+      "2027"
+     ]
+    },
+    {
+     "question_id": "imcjrjsp",
+     "label": "Programme",
+     "type": "select",
+     "values": [
+      "A programme nobody offers"
+     ]
+    },
+    {
+     "question_id": "9wix9hco",
+     "label": "Gender",
+     "type": "select",
+     "values": [
+      "Female"
+     ]
+    },
+    {
+     "question_id": "gnkczeuz",
+     "label": "Areas of interest",
+     "type": "select",
+     "values": [
+      "Machine Learning",
+      "Robotics & Autonomous Systems"
+     ]
+    }
+   ],
+   "tags": [
+    "Gender: Female",
+    "Graduation: 2027",
+    "Interest: Machine Learning",
+    "Interest: Robotics & Autonomous Systems",
+    "University: KTH Royal Institute of Technology"
+   ]
+  },
+  {
+   "name": "programme with surrounding spaces",
+   "answers": [
+    {
+     "question_id": "2ariqd6m",
+     "label": "University",
+     "type": "select",
+     "values": [
+      "KTH Royal Institute of Technology"
+     ]
+    },
+    {
+     "question_id": "3sktiffj",
+     "label": "Expected graduation year",
+     "type": "select",
+     "values": [
+      "2027"
+     ]
+    },
+    {
+     "question_id": "imcjrjsp",
+     "label": "Programme",
+     "type": "select",
+     "values": [
+      "  Aircraft Operations Engineer Programme  "
+     ]
+    },
+    {
+     "question_id": "9wix9hco",
+     "label": "Gender",
+     "type": "select",
+     "values": [
+      "Female"
+     ]
+    },
+    {
+     "question_id": "gnkczeuz",
+     "label": "Areas of interest",
+     "type": "select",
+     "values": [
+      "Machine Learning",
+      "Robotics & Autonomous Systems"
+     ]
+    }
+   ],
+   "tags": [
+    "Field: Transport / Mobility / Aerospace / Maritime",
+    "Gender: Female",
+    "Graduation: 2027",
+    "Interest: Machine Learning",
+    "Interest: Robotics & Autonomous Systems",
+    "University: KTH Royal Institute of Technology"
+   ]
+  },
+  {
+   "name": "already graduated becomes Alumni",
+   "answers": [
+    {
+     "question_id": "2ariqd6m",
+     "label": "University",
+     "type": "select",
+     "values": [
+      "KTH Royal Institute of Technology"
+     ]
+    },
+    {
+     "question_id": "3sktiffj",
+     "label": "Expected graduation year",
+     "type": "select",
+     "values": [
+      "Already Graduated"
+     ]
+    },
+    {
+     "question_id": "imcjrjsp",
+     "label": "Programme",
+     "type": "select",
+     "values": [
+      "Aircraft Operations Engineer Programme"
+     ]
+    },
+    {
+     "question_id": "9wix9hco",
+     "label": "Gender",
+     "type": "select",
+     "values": [
+      "Female"
+     ]
+    },
+    {
+     "question_id": "gnkczeuz",
+     "label": "Areas of interest",
+     "type": "select",
+     "values": [
+      "Machine Learning",
+      "Robotics & Autonomous Systems"
+     ]
+    }
+   ],
+   "tags": [
+    "Field: Transport / Mobility / Aerospace / Maritime",
+    "Gender: Female",
+    "Graduation: Alumni",
+    "Interest: Machine Learning",
+    "Interest: Robotics & Autonomous Systems",
+    "University: KTH Royal Institute of Technology"
+   ]
+  },
+  {
+   "name": "already graduated, other case",
+   "answers": [
+    {
+     "question_id": "2ariqd6m",
+     "label": "University",
+     "type": "select",
+     "values": [
+      "KTH Royal Institute of Technology"
+     ]
+    },
+    {
+     "question_id": "3sktiffj",
+     "label": "Expected graduation year",
+     "type": "select",
+     "values": [
+      "already GRADUATED "
+     ]
+    },
+    {
+     "question_id": "imcjrjsp",
+     "label": "Programme",
+     "type": "select",
+     "values": [
+      "Aircraft Operations Engineer Programme"
+     ]
+    },
+    {
+     "question_id": "9wix9hco",
+     "label": "Gender",
+     "type": "select",
+     "values": [
+      "Female"
+     ]
+    },
+    {
+     "question_id": "gnkczeuz",
+     "label": "Areas of interest",
+     "type": "select",
+     "values": [
+      "Machine Learning",
+      "Robotics & Autonomous Systems"
+     ]
+    }
+   ],
+   "tags": [
+    "Field: Transport / Mobility / Aerospace / Maritime",
+    "Gender: Female",
+    "Graduation: Alumni",
+    "Interest: Machine Learning",
+    "Interest: Robotics & Autonomous Systems",
+    "University: KTH Royal Institute of Technology"
+   ]
+  },
+  {
+   "name": "no answers at all",
+   "answers": [],
+   "tags": [
+    "Profile: Missing registration data"
+   ]
+  },
+  {
+   "name": "every answer empty or null",
+   "answers": [
+    {
+     "question_id": "2ariqd6m",
+     "label": "University",
+     "type": "select",
+     "values": []
+    },
+    {
+     "question_id": "3sktiffj",
+     "label": "Expected graduation year",
+     "type": "select",
+     "values": []
+    },
+    {
+     "question_id": "imcjrjsp",
+     "label": "Programme",
+     "type": "select",
+     "values": []
+    },
+    {
+     "question_id": "9wix9hco",
+     "label": "Gender",
+     "type": "select",
+     "values": []
+    },
+    {
+     "question_id": "gnkczeuz",
+     "label": "Areas of interest",
+     "type": "select",
+     "values": [
+      "",
+      "  "
+     ]
+    }
+   ],
+   "tags": [
+    "Profile: Missing registration data"
+   ]
+  },
+  {
+   "name": "only text answers to old questions",
+   "answers": [
+    {
+     "question_id": "21lpzosk",
+     "label": "About you",
+     "type": "text",
+     "values": [
+      "I like robots"
+     ]
+    }
+   ],
+   "tags": [
+    "Profile: Missing registration data"
+   ]
+  },
+  {
+   "name": "labels matched without case or spaces",
+   "answers": [
+    {
+     "question_id": "x1",
+     "label": "  university ",
+     "type": "select",
+     "values": [
+      "KTH Royal Institute of Technology"
+     ]
+    },
+    {
+     "question_id": "x2",
+     "label": "GENDER",
+     "type": "select",
+     "values": [
+      "Male"
+     ]
+    },
+    {
+     "question_id": "x3",
+     "label": "areas of interest",
+     "type": "select",
+     "values": [
+      "Machine Learning"
+     ]
+    }
+   ],
+   "tags": [
+    "Gender: Male",
+    "Interest: Machine Learning",
+    "University: KTH Royal Institute of Technology"
+   ]
+  },
+  {
+   "name": "graduation and programme found by label, other IDs",
+   "answers": [
+    {
+     "question_id": "old-grad",
+     "label": "expected graduation year",
+     "type": "select",
+     "values": [
+      "2030"
+     ]
+    },
+    {
+     "question_id": "old-prog",
+     "label": "PROGRAMME",
+     "type": "select",
+     "values": [
+      "Aircraft Operations Engineer Programme"
+     ]
+    }
+   ],
+   "tags": [
+    "Field: Transport / Mobility / Aerospace / Maritime",
+    "Graduation: 2030"
+   ]
+  },
+  {
+   "name": "graduation and programme found by ID, other labels",
+   "answers": [
+    {
+     "question_id": "3sktiffj",
+     "label": "When do you graduate?",
+     "type": "select",
+     "values": [
+      "2029"
+     ]
+    },
+    {
+     "question_id": "imcjrjsp",
+     "label": "Study programme",
+     "type": "select",
+     "values": [
+      "Aircraft Operations Engineer Programme"
+     ]
+    }
+   ],
+   "tags": [
+    "Field: Transport / Mobility / Aerospace / Maritime",
+    "Graduation: 2029"
+   ]
+  },
+  {
+   "name": "interest under another label is not matched",
+   "answers": [
+    {
+     "question_id": "gnkczeuz",
+     "label": "Interests",
+     "type": "select",
+     "values": [
+      "Machine Learning"
+     ]
+    }
+   ],
+   "tags": [
+    "Profile: Missing registration data"
+   ]
+  },
+  {
+   "name": "first matching answer wins, even empty",
+   "answers": [
+    {
+     "question_id": "2ariqd6m",
+     "label": "University",
+     "type": "select",
+     "values": []
+    },
+    {
+     "question_id": "dup",
+     "label": "University",
+     "type": "select",
+     "values": [
+      "Stockholm University"
+     ]
+    }
+   ],
+   "tags": [
+    "Profile: Missing registration data"
+   ]
+  },
+  {
+   "name": "values stripped, empty ones dropped",
+   "answers": [
+    {
+     "question_id": "2ariqd6m",
+     "label": "University",
+     "type": "select",
+     "values": [
+      "  KTH Royal Institute of Technology  ",
+      "",
+      "   "
+     ]
+    },
+    {
+     "question_id": "3sktiffj",
+     "label": "Expected graduation year",
+     "type": "select",
+     "values": [
+      "2027"
+     ]
+    },
+    {
+     "question_id": "imcjrjsp",
+     "label": "Programme",
+     "type": "select",
+     "values": [
+      "Aircraft Operations Engineer Programme"
+     ]
+    },
+    {
+     "question_id": "9wix9hco",
+     "label": "Gender",
+     "type": "select",
+     "values": [
+      "  Other  "
+     ]
+    },
+    {
+     "question_id": "gnkczeuz",
+     "label": "Areas of interest",
+     "type": "select",
+     "values": [
+      "Machine Learning",
+      "Robotics & Autonomous Systems"
+     ]
+    }
+   ],
+   "tags": [
+    "Field: Transport / Mobility / Aerospace / Maritime",
+    "Gender: Other",
+    "Graduation: 2027",
+    "Interest: Machine Learning",
+    "Interest: Robotics & Autonomous Systems",
+    "University: KTH Royal Institute of Technology"
+   ]
+  },
+  {
+   "name": "whitespace-only graduation",
+   "answers": [
+    {
+     "question_id": "2ariqd6m",
+     "label": "University",
+     "type": "select",
+     "values": [
+      "KTH Royal Institute of Technology"
+     ]
+    },
+    {
+     "question_id": "3sktiffj",
+     "label": "Expected graduation year",
+     "type": "select",
+     "values": [
+      "   "
+     ]
+    },
+    {
+     "question_id": "imcjrjsp",
+     "label": "Programme",
+     "type": "select",
+     "values": [
+      "Aircraft Operations Engineer Programme"
+     ]
+    },
+    {
+     "question_id": "9wix9hco",
+     "label": "Gender",
+     "type": "select",
+     "values": [
+      "Female"
+     ]
+    },
+    {
+     "question_id": "gnkczeuz",
+     "label": "Areas of interest",
+     "type": "select",
+     "values": [
+      "Machine Learning",
+      "Robotics & Autonomous Systems"
+     ]
+    }
+   ],
+   "tags": [
+    "Field: Transport / Mobility / Aerospace / Maritime",
+    "Gender: Female",
+    "Graduation: ",
+    "Interest: Machine Learning",
+    "Interest: Robotics & Autonomous Systems",
+    "University: KTH Royal Institute of Technology"
+   ]
+  },
+  {
+   "name": "graduation with several values",
+   "answers": [
+    {
+     "question_id": "2ariqd6m",
+     "label": "University",
+     "type": "select",
+     "values": [
+      "KTH Royal Institute of Technology"
+     ]
+    },
+    {
+     "question_id": "3sktiffj",
+     "label": "Expected graduation year",
+     "type": "select",
+     "values": [
+      "2027",
+      "2028"
+     ]
+    },
+    {
+     "question_id": "imcjrjsp",
+     "label": "Programme",
+     "type": "select",
+     "values": [
+      "Aircraft Operations Engineer Programme"
+     ]
+    },
+    {
+     "question_id": "9wix9hco",
+     "label": "Gender",
+     "type": "select",
+     "values": [
+      "Female"
+     ]
+    },
+    {
+     "question_id": "gnkczeuz",
+     "label": "Areas of interest",
+     "type": "select",
+     "values": [
+      "Machine Learning",
+      "Robotics & Autonomous Systems"
+     ]
+    }
+   ],
+   "tags": [
+    "Field: Transport / Mobility / Aerospace / Maritime",
+    "Gender: Female",
+    "Graduation: ['2027', '2028']",
+    "Interest: Machine Learning",
+    "Interest: Robotics & Autonomous Systems",
+    "University: KTH Royal Institute of Technology"
+   ]
+  },
+  {
+   "name": "programme with several values matches nothing",
+   "answers": [
+    {
+     "question_id": "2ariqd6m",
+     "label": "University",
+     "type": "select",
+     "values": [
+      "KTH Royal Institute of Technology"
+     ]
+    },
+    {
+     "question_id": "3sktiffj",
+     "label": "Expected graduation year",
+     "type": "select",
+     "values": [
+      "2027"
+     ]
+    },
+    {
+     "question_id": "imcjrjsp",
+     "label": "Programme",
+     "type": "select",
+     "values": [
+      "Aircraft Operations Engineer Programme",
+      "Bachelor's Programme in Business Engineering"
+     ]
+    },
+    {
+     "question_id": "9wix9hco",
+     "label": "Gender",
+     "type": "select",
+     "values": [
+      "Female"
+     ]
+    },
+    {
+     "question_id": "gnkczeuz",
+     "label": "Areas of interest",
+     "type": "select",
+     "values": [
+      "Machine Learning",
+      "Robotics & Autonomous Systems"
+     ]
+    }
+   ],
+   "tags": [
+    "Gender: Female",
+    "Graduation: 2027",
+    "Interest: Machine Learning",
+    "Interest: Robotics & Autonomous Systems",
+    "University: KTH Royal Institute of Technology"
+   ]
+  },
+  {
+   "name": "non-ASCII values, sorted by code point",
+   "answers": [
+    {
+     "question_id": "2ariqd6m",
+     "label": "University",
+     "type": "select",
+     "values": [
+      "Universität Wien",
+      "Åbo Akademi",
+      "Aalto University"
+     ]
+    },
+    {
+     "question_id": "3sktiffj",
+     "label": "Expected graduation year",
+     "type": "select",
+     "values": [
+      "2027"
+     ]
+    },
+    {
+     "question_id": "imcjrjsp",
+     "label": "Programme",
+     "type": "select",
+     "values": [
+      "Aircraft Operations Engineer Programme"
+     ]
+    },
+    {
+     "question_id": "9wix9hco",
+     "label": "Gender",
+     "type": "select",
+     "values": [
+      "Female"
+     ]
+    },
+    {
+     "question_id": "gnkczeuz",
+     "label": "Areas of interest",
+     "type": "select",
+     "values": [
+      "Machine Learning",
+      "Robotics & Autonomous Systems"
+     ]
+    }
+   ],
+   "tags": [
+    "Field: Transport / Mobility / Aerospace / Maritime",
+    "Gender: Female",
+    "Graduation: 2027",
+    "Interest: Machine Learning",
+    "Interest: Robotics & Autonomous Systems",
+    "University: Aalto University",
+    "University: Universität Wien",
+    "University: Åbo Akademi"
+   ]
+  }
+ ]
+}

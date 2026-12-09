@@ -1,45 +1,58 @@
-import { useEffect, useState } from 'react'
-import { fetchDemographics, type Demographics } from './api'
-import { BarList } from './components/BarList'
+import { useCallback, useEffect, useState } from 'react'
+import { fetchSession, signOut, type Session } from './api'
+import { AppShell } from './components/AppShell'
+import { ErrorState, LoadingState } from './components/States'
+import { CommunityOverview } from './pages/CommunityOverview'
+import { NotAllowedPage, SignInPage } from './pages/SignIn'
+import { SessionContext } from './session'
 
-type State =
-  | { status: 'loading' }
-  | { status: 'error'; message: string }
-  | { status: 'ready'; data: Demographics }
+type State = { status: 'loading' } | { status: 'error'; message: string } | Session
 
+// The backend enforces who may see what; this only picks the page to show.
 export default function App() {
   const [state, setState] = useState<State>({ status: 'loading' })
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
-    fetchDemographics(controller.signal)
-      .then((data) => setState({ status: 'ready', data }))
+    fetchSession(controller.signal)
+      .then(setState)
       .catch((err: unknown) => {
         if (controller.signal.aborted) return
         setState({ status: 'error', message: err instanceof Error ? err.message : String(err) })
       })
     return () => controller.abort()
-  }, [])
+  }, [attempt])
 
-  return (
-    <main className="mx-auto max-w-5xl p-6">
-      <h1 className="text-2xl font-semibold">Community tier</h1>
-      {state.status === 'loading' && <p className="mt-4 text-neutral-500">Loading…</p>}
-      {state.status === 'error' && <p className="mt-4 text-red-600">{state.message}</p>}
-      {state.status === 'ready' && (
-        <>
-          <p className="mt-1 text-neutral-500">{state.data.member_count} members</p>
-          <div className="mt-6 grid gap-6 md:grid-cols-2">
-            {state.data.questions.map((q) => (
-              <section key={q.question_id} className="rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
-                <h2 className="font-medium">{q.label}</h2>
-                <p className="mb-3 text-xs text-neutral-500">{q.answered} answered</p>
-                <BarList values={q.values} total={q.answered} />
-              </section>
-            ))}
-          </div>
-        </>
-      )}
-    </main>
-  )
+  const doSignOut = useCallback(() => {
+    signOut().catch(() => setAttempt((a) => a + 1))
+  }, [])
+  const expired = useCallback(() => setState({ status: 'signed-out' }), [])
+
+  switch (state.status) {
+    case 'loading':
+      return (
+        <main className="min-h-screen bg-canvas px-page py-page-y">
+          <LoadingState label="Loading Orbit…" />
+        </main>
+      )
+    case 'error':
+      return (
+        <main className="min-h-screen bg-canvas px-page py-page-y">
+          <ErrorState title="Orbit couldn't load" message={state.message} onRetry={() => setAttempt((a) => a + 1)} />
+        </main>
+      )
+    case 'signed-out':
+      return <SignInPage />
+    case 'not-allowed':
+      return <NotAllowedPage email={state.email} onSignOut={doSignOut} />
+    case 'signed-in':
+      return (
+        <SessionContext.Provider value={{ user: state.user, signOut: doSignOut, expired }}>
+          <AppShell activeId="community">
+            <CommunityOverview />
+          </AppShell>
+        </SessionContext.Provider>
+      )
+  }
 }

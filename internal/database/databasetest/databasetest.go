@@ -16,7 +16,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	"github.com/kthaisociety/growth-portal/internal/database"
+	"github.com/kthaisociety/orbit/internal/database"
 )
 
 // Open creates a database, applies every migration to it, and drops it when the test ends.

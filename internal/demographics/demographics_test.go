@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/kthaisociety/growth-portal/internal/lumaservice"
+	"github.com/kthaisociety/orbit/internal/lumaservice"
 )
 
 func answer(id, label, typ string, values ...string) lumaservice.Answer {
@@ -31,21 +31,23 @@ func TestSummarize(t *testing.T) {
 
 	got := Summarize(members)
 
-	assert.Equal(t, Summary{
-		MemberCount: 3,
-		Questions: []QuestionSummary{
-			{QuestionID: "year", Label: "Graduation year", Answered: 3, Values: []ValueCount{
-				{Value: "2027", Count: 2},
-				{Value: "2028", Count: 1},
-			}},
-			{QuestionID: "areas", Label: "Areas of interest", Answered: 2, Values: []ValueCount{
-				{Value: "NLP", Count: 2},
-				{Value: "Robotics", Count: 1},
-			}},
-		},
-	}, got)
+	assert.Equal(t, 3, got.MemberCount)
+	assert.Equal(t, []QuestionSummary{
+		{QuestionID: "year", Label: "Graduation year", Answered: 3, Values: []ValueCount{
+			{Value: "2027", Count: 2},
+			{Value: "2028", Count: 1},
+		}},
+		{QuestionID: "areas", Label: "Areas of interest", Answered: 2, Values: []ValueCount{
+			{Value: "NLP", Count: 2},
+			{Value: "Robotics", Count: 1},
+		}},
+	}, got.Questions)
 }
 
 func TestSummarizeNoMembers(t *testing.T) {
-	assert.Equal(t, Summary{MemberCount: 0, Questions: []QuestionSummary{}}, Summarize(nil))
+	got := Summarize(nil)
+
+	assert.Equal(t, 0, got.MemberCount)
+	assert.Equal(t, []QuestionSummary{}, got.Questions)
+	assert.Equal(t, SummarizeTags(nil), got.Normalized)
 }

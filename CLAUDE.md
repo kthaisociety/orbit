@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-growth-portal: dashboards for the growth team about the members of KTHAIS's Luma "Community" tier
+Orbit: dashboards for the growth team about the members of KTHAIS's Luma "Community" tier
 (graduation year, areas of interest, …). Proof of concept; sign-in is simulated until identity-service is
 live (PCR 0006). One repo, one image: a Go server (Gin, GORM, Postgres) serves the API under `/api` and an
 embedded Vite + React frontend everywhere else. Luma data comes from luma-service (`../luma-service`),
@@ -14,7 +14,7 @@ never from Luma directly.
 - Backend: `go run ./cmd/server` (on `127.0.0.1:8000`)
 - Frontend dev: `cd frontend && npm install && npm run dev` (Vite on 5173, proxies `/api` to 8000)
 - All checks: `make test` (needs `docker compose up -d`, and `npm install` in `frontend/` once)
-- Image: `docker build -t growth-portal .`
+- Image: `docker build -t orbit .`
 
 ## Layout
 

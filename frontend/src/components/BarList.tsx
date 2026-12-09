@@ -1,28 +1,59 @@
-import type { ValueCount } from '../api'
+import { useId, useState } from 'react'
+import type { ValueShare } from '../api'
+import { formatCount, formatPercent } from '../format'
 
-// A horizontal bar per value, scaled to the largest count. Enough for a first dashboard; swap in a
-// chart library when the dashboards need more.
-export function BarList({ values, total }: { values: ValueCount[]; total: number }) {
-  const max = Math.max(1, ...values.map((v) => v.count))
+// The track is always 0–100% of all members, so a bar fills exactly its percentage, never a share of the
+// largest value. A value with members gets at least a sliver, so it's visible.
+export function BarList({
+  values,
+  limit,
+  label,
+  columns = 1,
+}: {
+  values: ValueShare[]
+  limit?: number
+  label: string
+  columns?: 1 | 2
+}) {
+  const [expanded, setExpanded] = useState(false)
+  const listId = useId()
+  const hidden = limit !== undefined && !expanded ? Math.max(0, values.length - limit) : 0
+  const shown = hidden > 0 ? values.slice(0, limit) : values
+
   return (
-    <ul className="space-y-2">
-      {values.map((v) => (
-        <li key={v.value} className="text-sm">
-          <div className="flex justify-between gap-4">
-            <span className="truncate">{v.value}</span>
-            <span className="tabular-nums text-neutral-500">
-              {v.count}
-              {total > 0 && ` · ${Math.round((v.count / total) * 100)}%`}
-            </span>
-          </div>
-          <div className="mt-1 h-2 rounded bg-neutral-100 dark:bg-neutral-800">
-            <div
-              className="h-2 rounded bg-indigo-500"
-              style={{ width: `${(v.count / max) * 100}%` }}
-            />
-          </div>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul id={listId} aria-label={label} className={`-mb-5 ${columns === 2 ? 'gap-x-14 lg:columns-2' : ''}`}>
+        {shown.map((v) => (
+          <li key={v.value} className="break-inside-avoid pb-5">
+            <div className="flex items-baseline justify-between gap-4 text-sm">
+              <span className="min-w-0 truncate text-secondary" title={v.value}>
+                {v.value}
+              </span>
+              <span className="shrink-0 tabular-nums">
+                <span className="font-semibold text-heading">{formatPercent(v.percentage)}</span>
+                <span className="text-muted"> · {formatCount(v.count)}</span>
+              </span>
+            </div>
+            <div className="mt-2 h-2.5 rounded-full bg-track" aria-hidden="true">
+              <div
+                className={`h-2.5 rounded-full bg-ivory ${v.count > 0 ? 'min-w-1' : ''}`}
+                style={{ width: `${Math.min(100, Math.max(0, v.percentage))}%` }}
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
+      {limit !== undefined && values.length > limit && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={listId}
+          onClick={() => setExpanded(!expanded)}
+          className="mt-6 rounded-md border border-icon px-3.5 py-2 text-sm font-medium text-secondary hover:bg-nav-active hover:text-heading"
+        >
+          {expanded ? 'Show fewer' : `Show ${hidden} more`}
+        </button>
+      )}
+    </>
   )
 }

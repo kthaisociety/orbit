@@ -1,1 +1,137 @@
 @import "tailwindcss";
+
+/*
+ * Orbit design tokens (docs/design/ORBIT_DESIGN_SYSTEM.md).
+ *
+ * The approved palette is defined once, here, under its approved names. Components never use hex
+ * values: they use the Tailwind names mapped below (bg-canvas, bg-card, text-heading, bg-ivory, …).
+ * Tailwind's default palette is switched off, so only Orbit colours exist.
+ */
+:root {
+  /* Backgrounds */
+  --bg-main: #4c72a2;
+  --bg-main-light: #4f76a7;
+  --bg-sidebar: #101825;
+  --bg-card: #151f2d;
+
+  /* Navigation and controls */
+  --nav-active: #30425b;
+  --icon-bg: #425165;
+  --filter-bg: #2c425c;
+
+  /* Charts */
+  --accent-ivory: #f8f1e1;
+  --bar-track: #37485b;
+  --chart-blue: #4e73a2;
+  --chart-blue-secondary: #718eae;
+  --chart-blue-light: #a9bed5;
+
+  /* Typography */
+  --text-heading: #f7f1e5;
+  --text-secondary: #e1e5ec;
+  --text-primary: #ffffff;
+
+  color-scheme: dark;
+}
+
+@theme {
+  --color-*: initial;
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Orbit reads one step larger than Tailwind's defaults: the two small sizes are raised so labels,
+     percentages and explanations stay comfortable for non-technical readers (12->13px, 14->15px). */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5rem;
+
+  /* Layout: the desktop sidebar's width. Page content is fluid beside it (no max-width). */
+  --spacing-sidebar: 15rem;
+}
+
+/*
+ * Layout spacing (docs/design/ORBIT_DESIGN_SYSTEM.md, "Spacing"). One set of values, stepped up at the
+ * breakpoints below, used through Tailwind as px-page, py-page, mt-section, gap-cards, mt-cards and
+ * p-card. Change spacing here, not with one-off margins in components.
+ */
+:root {
+  --layout-page-x: 1rem; /* 16px phones */
+  --layout-page-y: 2rem;
+  --layout-section-gap: 2.5rem; /* 40px between major sections */
+  --layout-card-gap: 1.25rem; /* 20px between cards */
+  --layout-card-pad: 1.5rem; /* 24px inside cards */
+}
+@media (min-width: 40rem) {
+  :root {
+    --layout-page-x: 1.5rem; /* 24px from 640px */
+  }
+}
+@media (min-width: 64rem) {
+  :root {
+    --layout-page-x: 2.5rem; /* 40px from 1024px, beside the sidebar */
+    --layout-page-y: 3rem;
+    --layout-section-gap: 3rem; /* 48px */
+    --layout-card-gap: 1.5rem; /* 24px */
+    --layout-card-pad: 1.75rem; /* 28px */
+  }
+}
+@media (min-width: 80rem) {
+  :root {
+    --layout-page-x: 3rem; /* 48px from 1280px (so 48px at 1440) */
+  }
+}
+@media (min-width: 120rem) {
+  :root {
+    --layout-page-x: 4rem; /* 64px from 1920px */
+  }
+}
+
+@theme inline {
+  --spacing-page: var(--layout-page-x);
+  --spacing-page-y: var(--layout-page-y);
+  --spacing-section: var(--layout-section-gap);
+  --spacing-cards: var(--layout-card-gap);
+  --spacing-card: var(--layout-card-pad);
+}
+
+@theme inline {
+  /* Surfaces */
+  --color-canvas: var(--bg-main);
+  --color-canvas-light: var(--bg-main-light);
+  --color-sidebar: var(--bg-sidebar);
+  --color-card: var(--bg-card);
+  --color-nav-active: var(--nav-active);
+  --color-icon: var(--icon-bg);
+  --color-filter: var(--filter-bg);
+
+  /* Charts */
+  --color-ivory: var(--accent-ivory);
+  --color-track: var(--bar-track);
+  --color-chart-blue: var(--chart-blue);
+  --color-chart-blue-secondary: var(--chart-blue-secondary);
+  --color-chart-blue-light: var(--chart-blue-light);
+
+  /* Text. heading and secondary pass WCAG AA only on the dark surfaces (sidebar, card): on the blue
+     canvas use primary for body text, and heading only for large titles (24px and up). muted is the
+     light chart blue, for tertiary text on dark surfaces only. */
+  --color-heading: var(--text-heading);
+  --color-secondary: var(--text-secondary);
+  --color-primary: var(--text-primary);
+  --color-muted: var(--chart-blue-light);
+}
+
+@layer base {
+  body {
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* One focus style everywhere: ivory reads on the blue canvas and on every dark surface. */
+  :focus-visible {
+    outline: 2px solid var(--accent-ivory);
+    outline-offset: 2px;
+  }
+}

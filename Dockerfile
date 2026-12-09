@@ -14,15 +14,15 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 COPY --from=frontend /frontend/dist ./frontend/dist
-RUN CGO_ENABLED=0 GOOS=linux go build -o growth-portal ./cmd/server
+RUN CGO_ENABLED=0 GOOS=linux go build -o orbit ./cmd/server
 
 FROM alpine:latest
 RUN apk --no-cache add ca-certificates \
     && adduser -D -u 10001 app
 WORKDIR /app
-COPY --from=builder /app/growth-portal .
+COPY --from=builder /app/orbit .
 ENV HOST=0.0.0.0 \
     PORT=8000
 USER app
 EXPOSE 8000
-CMD ["./growth-portal"]
+CMD ["./orbit"]

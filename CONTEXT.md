@@ -2,8 +2,7 @@
 
 Words as this project uses them.
 
-- **Growth Portal**: this app; **Orbit** to its users (the product name). The repository, Go module, API
-  and configuration keep the name growth-portal.
+- **Orbit**: this app (formerly Growth Portal). The repository, Go module and image are all `orbit`.
 - **Luma**: the event and community platform KTHAIS runs its calendar on.
 - **luma-service**: the KTHAIS service that talks to Luma. This app's only source of Luma data.
 - **Community tier**: the Luma membership tier the growth team analyses. Configured in luma-service.

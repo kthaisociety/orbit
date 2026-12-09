@@ -57,10 +57,10 @@ func health(pingDB func(ctx context.Context) error) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if err := pingDB(c.Request.Context()); err != nil {
 			log.Printf("health: %v", err)
-			c.JSON(http.StatusServiceUnavailable, gin.H{"service": "growth-portal", "status": "unhealthy"})
+			c.JSON(http.StatusServiceUnavailable, gin.H{"service": "orbit", "status": "unhealthy"})
 			return
 		}
-		c.JSON(http.StatusOK, gin.H{"service": "growth-portal", "status": "healthy"})
+		c.JSON(http.StatusOK, gin.H{"service": "orbit", "status": "healthy"})
 	}
 }
 

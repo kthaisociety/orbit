@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Regenerates python_reference.json: the tags luma-member-tagging's build_tags gives synthetic members.
 
-Run from growth-portal's root, with luma-member-tagging next to it:
+Run from orbit's root, with luma-member-tagging next to it:
 
     python3 internal/tagging/testdata/make_python_reference.py
 
 It loads build_tags and the functions it calls from ../luma-member-tagging/src/sync_member_tags.py by
 parsing the file and executing only those definitions, so nothing else in the script runs: no .env, no
 network. The members are made up. Each case gives Luma's raw answer values (what Python reads) and
-luma-service's flattened values (what growth-portal reads, luma-service ADR 0001), so the Go test feeds
+luma-service's flattened values (what Orbit reads, luma-service ADR 0001), so the Go test feeds
 the second and must produce Python's tags.
 """
 

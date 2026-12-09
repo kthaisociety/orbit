@@ -21,7 +21,7 @@ func deployed(t *testing.T, env string) {
 		"PUBLIC_URL":          "https://orbit-staging.kthais.com",
 		"OIDC_PROVIDER":       "identity-service",
 		"OIDC_ISSUER":         "https://identity-staging.kthais.com",
-		"OIDC_CLIENT_ID":      "growth-portal-staging",
+		"OIDC_CLIENT_ID":      "orbit-staging",
 		"OIDC_CLIENT_SECRET":  "secret",
 		// openssl rand -base64 32 (a fixed test value)
 		"SESSION_ENCRYPTION_KEY":    "q83vEjRWeJq7zN4P0O1Qk2l3m4n5o6p7q8r9s0t1u2s=",

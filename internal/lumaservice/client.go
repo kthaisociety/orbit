@@ -1,4 +1,4 @@
-// Package lumaservice is growth-portal's client for luma-service, the only way this app gets Luma data
+// Package lumaservice is Orbit's client for luma-service, the only way this app gets Luma data
 // (docs/pcr/0003).
 package lumaservice
 

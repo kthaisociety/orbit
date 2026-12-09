@@ -1,6 +1,6 @@
 # Orbit design system
 
-Orbit is the Growth team's internal platform at KTH AI Society (the `growth-portal` repository). This is
+Orbit is the Growth team's internal platform at KTH AI Society (the `orbit` repository). This is
 how it looks and how to extend it. Tokens live in `frontend/src/index.css`; components in
 `frontend/src/components/`.
 

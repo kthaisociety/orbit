@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	ClientID     = "growth-portal-test"
+	ClientID     = "orbit-test"
 	ClientSecret = "test-client-secret"
 )
 

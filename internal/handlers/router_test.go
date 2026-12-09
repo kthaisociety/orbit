@@ -27,7 +27,7 @@ func (f fakeMembers) CommunityMembers(context.Context) ([]lumaservice.Member, er
 }
 
 var builtUI = fstest.MapFS{
-	"index.html":      {Data: []byte("<!doctype html><title>Growth Portal</title>")},
+	"index.html":      {Data: []byte("<!doctype html><title>Orbit</title>")},
 	"assets/app-1.js": {Data: []byte("console.log(1)")},
 	"favicon.svg":     {Data: []byte("<svg/>")},
 	".gitkeep":        {Data: nil},
@@ -153,7 +153,7 @@ func TestHealthDoesNotLeakTheCause(t *testing.T) {
 	w := get(r, "/api/health")
 
 	assert.Equal(t, http.StatusServiceUnavailable, w.Code)
-	assert.JSONEq(t, `{"service":"growth-portal","status":"unhealthy"}`, w.Body.String())
+	assert.JSONEq(t, `{"service":"orbit","status":"unhealthy"}`, w.Body.String())
 }
 
 func TestUnknownAuthPathsAreJSON404s(t *testing.T) {
@@ -171,8 +171,8 @@ func TestFrontendRouting(t *testing.T) {
 		status   int
 		contains string
 	}{
-		{"/", http.StatusOK, "Growth Portal"},
-		{"/dashboards/interests", http.StatusOK, "Growth Portal"}, // client-side route
+		{"/", http.StatusOK, "Orbit"},
+		{"/dashboards/interests", http.StatusOK, "Orbit"}, // client-side route
 		{"/assets/app-1.js", http.StatusOK, "console.log"},
 		{"/favicon.svg", http.StatusOK, "<svg/>"},
 		{"/api/nope", http.StatusNotFound, "not found"},

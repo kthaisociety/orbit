@@ -1,7 +1,7 @@
-# growth-portal
+# Orbit
 
-**Orbit**, the KTHAIS growth team's internal platform. The repository, module, API and configuration keep
-the name growth-portal; the [Orbit design system](docs/design/ORBIT_DESIGN_SYSTEM.md) covers the frontend.
+**Orbit**, the KTHAIS growth team's internal platform (formerly Growth Portal). The
+[Orbit design system](docs/design/ORBIT_DESIGN_SYSTEM.md) covers the frontend.
 
 Dashboards for the KTHAIS growth team: who is in the Luma "Community" tier, broken down by their
 registration answers (graduation year, areas of interest, …). A proof of concept: until identity-service
@@ -48,7 +48,7 @@ The schema is SQL files in `internal/database/migrations/`, applied by the serve
 
 | Route | Returns |
 |---|---|
-| `GET /api/health` | `{"service":"growth-portal","status":"healthy"}`, or 503 if the database is unreachable |
+| `GET /api/health` | `{"service":"orbit","status":"healthy"}`, or 503 if the database is unreachable |
 | `GET /auth/login`, `GET /auth/callback`, `POST /auth/logout` | sign-in with the configured provider, and sign-out ([ADR 0004](docs/adr/0004-sign-in-through-identity-service.md), [0006](docs/adr/0006-sign-in-with-google-until-identity-service.md)) |
 | `GET /auth/provider` | public: `{"provider":"google","domain":"kthais.com"}`, for the sign-in page |
 | `GET /api/me` | the signed-in user: `{"sub":"…","email":"…","name":"…","can_sync":false}`; 401 if no one is, 403 if not on the allowlist |

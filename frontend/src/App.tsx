@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { fetchSession, signOut, type Session } from './api'
 import { AppShell } from './components/AppShell'
 import { ErrorState, LoadingState } from './components/States'
+import { AccessDenied, AccessManagement } from './pages/AccessManagement'
 import { CommunityOverview } from './pages/CommunityOverview'
 import { NotAllowedPage, SignInPage } from './pages/SignIn'
 import { SessionContext } from './session'
@@ -28,6 +29,9 @@ export default function App() {
     signOut().catch(() => setAttempt((a) => a + 1))
   }, [])
   const expired = useCallback(() => setState({ status: 'signed-out' }), [])
+  const reload = useCallback(() => setAttempt((a) => a + 1), [])
+  // Two pages, so the path is the router; the Go server answers every path with this app.
+  const page = window.location.pathname === '/access' ? 'access' : 'community'
 
   switch (state.status) {
     case 'loading':
@@ -48,9 +52,10 @@ export default function App() {
       return <NotAllowedPage email={state.email} onSignOut={doSignOut} />
     case 'signed-in':
       return (
-        <SessionContext.Provider value={{ user: state.user, signOut: doSignOut, expired }}>
-          <AppShell activeId="community">
-            <CommunityOverview />
+        <SessionContext.Provider value={{ user: state.user, signOut: doSignOut, expired, reload }}>
+          <AppShell activeId={page}>
+            {page === 'community' && <CommunityOverview />}
+            {page === 'access' && (state.user.can_manage_access ? <AccessManagement /> : <AccessDenied />)}
           </AppShell>
         </SessionContext.Provider>
       )

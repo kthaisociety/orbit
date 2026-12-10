@@ -28,6 +28,8 @@ type Session struct {
 	// IDToken is kept only as identity-service's logout hint: encrypted at rest, deleted with the session.
 	IDToken   string
 	ExpiresAt time.Time
+	// User is who the session belongs to, as the users table says now; set by Lookup.
+	User User
 }
 
 // Sessions: the cookie holds a random token and the table only its SHA-256, so a leaked table can't be
@@ -35,9 +37,11 @@ type Session struct {
 type Sessions struct {
 	db       *gorm.DB
 	provider string
-	cookie   cookieKind
-	aead     cipher.AEAD
-	now      func() time.Time
+	// issuer is the provider and issuer from provider: the namespace a user's subject is bound in.
+	issuer string
+	cookie cookieKind
+	aead   cipher.AEAD
+	now    func() time.Time
 }
 
 func NewSessions(db *gorm.DB, publicURL string, masterKey []byte, provider string) (*Sessions, error) {
@@ -55,7 +59,16 @@ func NewSessions(db *gorm.DB, publicURL string, masterKey []byte, provider strin
 	if err != nil {
 		return nil, err
 	}
-	return &Sessions{db: db, provider: provider, cookie: cookieKindFor(publicURL), aead: aead, now: time.Now}, nil
+	return &Sessions{db: db, provider: provider, issuer: issuerOf(provider), cookie: cookieKindFor(publicURL), aead: aead, now: time.Now}, nil
+}
+
+// issuerOf drops the client from a session key (OIDCConfig.SessionKey: provider, issuer, client): a
+// subject is unique per issuer, whichever of its clients asked.
+func issuerOf(provider string) string {
+	if f := strings.Fields(provider); len(f) >= 2 {
+		return f[0] + " " + f[1]
+	}
+	return provider
 }
 
 const KeySize = 32
@@ -67,15 +80,46 @@ func DeriveKey(masterKey []byte, purpose string) []byte {
 	return mac.Sum(nil)
 }
 
-// Start replaces any session the browser had, against session fixation.
-func (s *Sessions) Start(w http.ResponseWriter, r *http.Request, sess Session) error {
+// ErrSubjectMismatch is an email whose user is bound to another subject of the same issuer.
+var ErrSubjectMismatch = errors.New("signed in with another account for this email")
+
+// Start signs in someone the provider vouched for, if the users table has them (ErrNotAUser if not) and
+// their subject matches the one bound at first sign-in (ErrSubjectMismatch if not), and replaces any
+// session the browser had, against session fixation.
+//
+// The user row is updated, and so locked, first, in the same transaction that inserts the session: a
+// removal running at the same time either commits first, and this finds no user, or waits for this to
+// commit and then deletes the new session with the user (sessions.user_id cascades). Either way a removed
+// user never keeps a session. Locking the user row before any session row keeps the order a removal
+// uses (user, then its sessions), so the two can't deadlock.
+func (s *Sessions) Start(w http.ResponseWriter, r *http.Request, sess Session) (User, error) {
 	token := randomBytes()
 	sealed, err := s.seal(sess.IDToken)
 	if err != nil {
-		return err
+		return User{}, err
 	}
+	email := strings.ToLower(strings.TrimSpace(sess.Email))
 	now := s.now()
+	var u User
 	err = s.db.WithContext(r.Context()).Transaction(func(tx *gorm.DB) error {
+		var row struct{ ID, Name, Role string }
+		res := tx.Raw(`UPDATE users SET name = CASE WHEN ? <> '' THEN ? ELSE name END, subject = ?, subject_issuer = ?, last_sign_in_at = ?
+			WHERE email = ? AND (subject IS NULL OR subject_issuer IS DISTINCT FROM ? OR subject = ?)
+			RETURNING id, name, role`, sess.Name, sess.Name, sess.Subject, s.issuer, now, email, s.issuer, sess.Subject).Scan(&row)
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			var exists bool
+			if err := tx.Raw("SELECT EXISTS (SELECT 1 FROM users WHERE email = ?)", email).Scan(&exists).Error; err != nil {
+				return err
+			}
+			if exists {
+				return ErrSubjectMismatch
+			}
+			return ErrNotAUser
+		}
+		u = User{ID: row.ID, Subject: sess.Subject, Email: email, Name: row.Name, Role: Role(row.Role)}
 		if err := tx.Exec("DELETE FROM sessions WHERE expires_at < ?", now).Error; err != nil {
 			return err
 		}
@@ -84,15 +128,18 @@ func (s *Sessions) Start(w http.ResponseWriter, r *http.Request, sess Session) e
 				return err
 			}
 		}
-		return tx.Exec(`INSERT INTO sessions (token_hash, subject, email, name, id_token, provider, created_at, expires_at)
-			VALUES (decode(?, 'hex'), ?, ?, ?, ?, ?, ?, ?)`,
-			hashToken(token), sess.Subject, sess.Email, sess.Name, sealed, s.provider, now, now.Add(SessionTTL)).Error
+		return tx.Exec(`INSERT INTO sessions (token_hash, subject, email, name, id_token, provider, created_at, expires_at, user_id)
+			VALUES (decode(?, 'hex'), ?, ?, ?, ?, ?, ?, ?, ?)`,
+			hashToken(token), sess.Subject, email, sess.Name, sealed, s.provider, now, now.Add(SessionTTL), row.ID).Error
 	})
+	if errors.Is(err, ErrNotAUser) || errors.Is(err, ErrSubjectMismatch) {
+		return User{}, err
+	}
 	if err != nil {
-		return fmt.Errorf("starting session: %w", err)
+		return User{}, fmt.Errorf("starting session: %w", err)
 	}
 	http.SetCookie(w, s.cookie.new(sessionCookie, base64.RawURLEncoding.EncodeToString(token), SessionTTL))
-	return nil
+	return u, nil
 }
 
 func (s *Sessions) End(w http.ResponseWriter, r *http.Request) (*Session, error) {
@@ -122,14 +169,19 @@ func (s *Sessions) Lookup(r *http.Request) (*Session, error) {
 	return s.lookupToken(r, token)
 }
 
+// lookupToken joins the session to its user, so the role is the users table's at this moment.
 func (s *Sessions) lookupToken(r *http.Request, token []byte) (*Session, error) {
 	var row struct {
-		Subject, Email, Name string
-		IDToken              []byte
-		ExpiresAt            time.Time
+		Subject, Name       string
+		IDToken             []byte
+		ExpiresAt           time.Time
+		UserID, Email, Role string
+		UserName            string
 	}
-	res := s.db.WithContext(r.Context()).Raw(`SELECT subject, email, name, id_token, expires_at FROM sessions
-		WHERE token_hash = decode(?, 'hex') AND expires_at > ? AND provider = ?`, hashToken(token), s.now(), s.provider).Scan(&row)
+	res := s.db.WithContext(r.Context()).Raw(`SELECT s.subject, s.name, s.id_token, s.expires_at,
+			u.id AS user_id, u.email, u.role, u.name AS user_name
+		FROM sessions s JOIN users u ON u.id = s.user_id
+		WHERE s.token_hash = decode(?, 'hex') AND s.expires_at > ? AND s.provider = ?`, hashToken(token), s.now(), s.provider).Scan(&row)
 	if res.Error != nil {
 		return nil, fmt.Errorf("looking up session: %w", res.Error)
 	}
@@ -141,7 +193,14 @@ func (s *Sessions) lookupToken(r *http.Request, token []byte) (*Session, error) 
 		// After a key rotation the session stands; only identity's logout loses its hint.
 		idToken = ""
 	}
-	return &Session{Subject: row.Subject, Email: row.Email, Name: row.Name, IDToken: idToken, ExpiresAt: row.ExpiresAt}, nil
+	name := row.UserName
+	if name == "" {
+		name = row.Name
+	}
+	return &Session{
+		Subject: row.Subject, Email: row.Email, Name: name, IDToken: idToken, ExpiresAt: row.ExpiresAt,
+		User: User{ID: row.UserID, Subject: row.Subject, Email: row.Email, Name: name, Role: Role(row.Role)},
+	}, nil
 }
 
 func (s *Sessions) token(r *http.Request) ([]byte, bool) {

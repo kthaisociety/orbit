@@ -41,11 +41,11 @@ const syncOrigin = "https://orbit.test"
 
 func syncRouter(s Sync, canSync bool) *gin.Engine {
 	gin.SetMode(gin.TestMode)
-	var syncers []string
+	role := auth.RoleViewer
 	if canSync {
-		syncers = []string{devUser.Email}
+		role = auth.RoleOperator
 	}
-	guard := auth.NewDevGuard(devUser, auth.NewPolicy([]string{devUser.Email}, syncers, ""))
+	guard := auth.NewDevGuard(devUser, directory{devUser.Email: role}, "")
 	return NewRouter(Deps{Members: fakeMembers{}, PingDB: func(context.Context) error { return nil }, Frontend: builtUI,
 		Guard: guard, PublicURL: syncOrigin, Sync: s})
 }
@@ -73,13 +73,23 @@ func TestStartSync(t *testing.T) {
 	assert.Equal(t, []string{devUser.Email}, s.started, "who started it is recorded")
 }
 
-func TestStartSyncNeedsTheSyncAllowlist(t *testing.T) {
+func TestViewersCantStartSync(t *testing.T) {
 	s := &fakeSync{}
 
 	w := postSync(syncRouter(s, false), sameOriginFetch)
 
 	assert.Equal(t, http.StatusForbidden, w.Code)
 	assert.Empty(t, s.started)
+}
+
+func TestOperatorsAndAdminsStartSync(t *testing.T) {
+	for _, role := range []auth.Role{auth.RoleOperator, auth.RoleAdmin} {
+		s := &fakeSync{}
+		r := NewRouter(Deps{Members: fakeMembers{}, PingDB: func(context.Context) error { return nil }, Frontend: builtUI,
+			Guard: auth.NewDevGuard(devUser, directory{devUser.Email: role}, ""), PublicURL: syncOrigin, Sync: s})
+
+		assert.Equal(t, http.StatusAccepted, postSync(r, sameOriginFetch).Code, role)
+	}
 }
 
 func TestStartSyncIsProtectedFromOtherSites(t *testing.T) {
@@ -145,7 +155,7 @@ func TestSyncStatusBeforeAnyRun(t *testing.T) {
 func TestSyncNeedsSignIn(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := NewRouter(Deps{Members: fakeMembers{}, PingDB: func(context.Context) error { return nil }, Frontend: builtUI,
-		Guard: auth.NewDevGuard(nil, auth.NewPolicy(nil, nil, "")), PublicURL: syncOrigin, Sync: &fakeSync{}})
+		Guard: auth.NewDevGuard(nil, directory{}, ""), PublicURL: syncOrigin, Sync: &fakeSync{}})
 
 	assert.Equal(t, http.StatusUnauthorized, get(r, "/api/community/sync").Code)
 	assert.Equal(t, http.StatusUnauthorized, postSync(r, sameOriginFetch).Code)

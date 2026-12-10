@@ -4,7 +4,7 @@ import type { SyncRun, SyncStatus, User } from '../api'
 import { SessionContext } from '../session'
 import { POLL_MS, RefreshData } from './RefreshData'
 
-const syncer: User = { sub: 's', email: 'syncer@kthais.com', name: 'Syncer', can_sync: true }
+const syncer: User = { id: 'u-s', sub: 's', email: 'syncer@kthais.com', name: 'Syncer', role: 'operator', can_sync: true, can_manage_access: false }
 
 function run(over: Partial<SyncRun>): SyncRun {
   return {
@@ -30,7 +30,7 @@ function stub(statuses: SyncStatus[], postStatus = 202) {
 
 function show(user: User, onReload = vi.fn(), expired = vi.fn()) {
   render(
-    <SessionContext.Provider value={{ user, signOut: vi.fn(), expired }}>
+    <SessionContext.Provider value={{ user, signOut: vi.fn(), expired, reload: vi.fn() }}>
       <RefreshData onReload={onReload} />
     </SessionContext.Provider>,
   )

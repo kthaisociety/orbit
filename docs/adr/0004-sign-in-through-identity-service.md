@@ -2,7 +2,8 @@
 
 Status: Proposed. Until identity-service is live, Orbit signs in with Google directly: see
 [0006](0006-sign-in-with-google-until-identity-service.md). Everything here applies to both, except the
-provider-specific parts 0006 lists.
+provider-specific parts 0006 lists. Access by allowlist is superseded by
+[0009](0009-users-and-roles-in-orbit.md): users and roles in Orbit's database.
 
 ## Context
 Until now every request was signed in as a simulated dev user (PCR 0006), which protects nothing.

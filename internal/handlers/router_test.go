@@ -35,10 +35,21 @@ var builtUI = fstest.MapFS{
 
 var devUser = &auth.User{Subject: "dev", Email: "dev@kthais.com", Name: "Dev User"}
 
-// newTestRouter signs every request in as the dev user, who is on the allowlist.
+// directory stands in for the users table where a test needs no database.
+type directory map[string]auth.Role
+
+func (d directory) UserByEmail(_ context.Context, email string) (*auth.User, error) {
+	role, ok := d[email]
+	if !ok {
+		return nil, nil
+	}
+	return &auth.User{ID: "00000000-0000-4000-8000-000000000001", Email: email, Role: role}, nil
+}
+
+// newTestRouter signs every request in as the dev user, a viewer.
 func newTestRouter(m Members, dist fstest.MapFS) *gin.Engine {
 	gin.SetMode(gin.TestMode)
-	guard := auth.NewDevGuard(devUser, auth.NewPolicy([]string{devUser.Email}, nil, ""))
+	guard := auth.NewDevGuard(devUser, directory{devUser.Email: auth.RoleViewer}, "")
 	return NewRouter(Deps{Members: m, PingDB: func(context.Context) error { return nil }, Frontend: dist, Guard: guard})
 }
 
@@ -126,16 +137,14 @@ func TestMeIsTheSignedInUser(t *testing.T) {
 	w := get(newTestRouter(fakeMembers{}, builtUI), "/api/me")
 
 	require.Equal(t, http.StatusOK, w.Code)
-	var body auth.User
-	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
-	assert.Equal(t, *devUser, body)
-	assert.False(t, body.CanSync, "not on ORBIT_SYNC_EMAILS")
+	assert.JSONEq(t, `{"id":"00000000-0000-4000-8000-000000000001","sub":"dev","email":"dev@kthais.com","name":"Dev User",
+		"role":"viewer","can_sync":false,"can_manage_access":false}`, w.Body.String())
 }
 
 func TestWithoutADevUserOnlyHealthAnswers(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := NewRouter(Deps{Members: fakeMembers{}, PingDB: func(context.Context) error { return nil }, Frontend: builtUI,
-		Guard: auth.NewDevGuard(nil, auth.NewPolicy(nil, nil, ""))})
+		Guard: auth.NewDevGuard(nil, directory{}, "")})
 
 	assert.Equal(t, http.StatusOK, get(r, "/api/health").Code)
 	assert.Equal(t, http.StatusUnauthorized, get(r, "/api/me").Code)
@@ -145,7 +154,7 @@ func TestWithoutADevUserOnlyHealthAnswers(t *testing.T) {
 
 func TestHealthDoesNotLeakTheCause(t *testing.T) {
 	gin.SetMode(gin.TestMode)
-	r := NewRouter(Deps{Members: fakeMembers{}, Frontend: builtUI, Guard: auth.NewDevGuard(nil, auth.NewPolicy(nil, nil, "")),
+	r := NewRouter(Deps{Members: fakeMembers{}, Frontend: builtUI, Guard: auth.NewDevGuard(nil, directory{}, ""),
 		PingDB: func(context.Context) error {
 			return errors.New("dial tcp 10.0.3.7:5432: password authentication failed for user orbit")
 		}})

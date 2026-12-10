@@ -20,6 +20,13 @@ Words as this project uses them.
 - **Dev user**: the simulated user every request is signed in as, for local development only.
 - **Refresh data**: bringing the managed Luma tags in line with members' registration answers, then
   reloading the dashboard. A **dry run** works out the changes and writes nothing.
-- **Allowlist**: who may use Orbit (`ORBIT_ALLOWED_EMAILS`), and who may also refresh the Luma tags
-  (`ORBIT_SYNC_EMAILS`). Signing in through identity-service isn't enough on its own.
+- **Users** (access): the people an admin has given access to Orbit, each with one **role**. Signing in
+  isn't enough on its own (docs/adr/0009).
+  - **Viewer**: sees the dashboard.
+  - **Operator**: also runs Refresh data.
+  - **Admin**: also manages access on the Access page.
+- **Hand-over**: an admin making someone else admin and stepping down, in one step.
+- **Access change**: adding, removing, changing a role, handing over or appointing; each is one entry
+  in the **audit log**, which can't be edited.
+- **Appoint-admin**: the one-time command that gives an environment its first admin.
 - **Dashboard**: a page of the frontend showing demographics.

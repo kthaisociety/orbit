@@ -60,7 +60,10 @@ export async function fetchDemographics(signal?: AbortSignal): Promise<Demograph
   return res.json()
 }
 
-export type User = { sub: string; email: string; name: string; can_sync: boolean }
+export type Role = 'viewer' | 'operator' | 'admin'
+
+// What the role allows comes from the backend, which enforces it on every request; the UI only hides.
+export type User = { id: string; sub: string; email: string; name: string; role: Role; can_sync: boolean; can_manage_access: boolean }
 
 export type Session = { status: 'signed-out' } | { status: 'not-allowed'; email: string } | { status: 'signed-in'; user: User }
 
@@ -146,3 +149,64 @@ export async function startSync(): Promise<{ started: boolean }> {
   }
   return { started: true }
 }
+
+// Access management (docs/adr/0009). Admin-only: every call is checked by the backend.
+
+export type AccessUser = {
+  id: string
+  email: string
+  name: string
+  role: Role
+  added_by: string
+  created_at: string
+  last_sign_in_at: string | null
+}
+
+export type AccessEvent = {
+  id: number
+  at: string
+  actor: string
+  action: 'user_added' | 'role_changed' | 'user_removed' | 'admin_handed_over' | 'admin_appointed' | 'admin_appointed_forced'
+  target_email: string
+  old_role: Role | null
+  new_role: Role | null
+}
+
+// accessCall turns the backend's plain-words error into the thrown message.
+async function accessCall<T>(path: string, what: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(path, init)
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string }
+    const message = res.status >= 500 || !body.error ? `${what} failed (${res.status})` : sentence(body.error)
+    throw new ApiError(message, res.status)
+  }
+  return (res.status === 204 ? undefined : await res.json()) as T
+}
+
+const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1) + (/[.!?]$/.test(s) ? '' : '.')
+
+export const fetchAccessUsers = (signal?: AbortSignal) =>
+  accessCall<AccessUser[]>('/api/access/users', 'Loading who has access', { signal })
+
+export const fetchAccessEvents = (signal?: AbortSignal) =>
+  accessCall<AccessEvent[]>('/api/access/events?limit=50', 'Loading recent changes', { signal })
+
+export const addAccessUser = (email: string, role: Role) =>
+  accessCall<AccessUser>('/api/access/users', 'Adding the person', { method: 'POST', headers: writeHeaders, body: JSON.stringify({ email, role }) })
+
+export const changeAccessRole = (id: string, role: Role) =>
+  accessCall<AccessUser>(`/api/access/users/${encodeURIComponent(id)}`, 'Changing the role', {
+    method: 'PATCH',
+    headers: writeHeaders,
+    body: JSON.stringify({ role }),
+  })
+
+export const removeAccessUser = (id: string) =>
+  accessCall<void>(`/api/access/users/${encodeURIComponent(id)}`, 'Removing access', { method: 'DELETE', headers: writeHeaders })
+
+export const handOverAdmin = (to: string, stepDownTo: Exclude<Role, 'admin'>) =>
+  accessCall<AccessUser>('/api/access/hand-over', 'Handing over admin', {
+    method: 'POST',
+    headers: writeHeaders,
+    body: JSON.stringify({ to, step_down_to: stepDownTo }),
+  })

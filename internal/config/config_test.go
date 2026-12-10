@@ -25,8 +25,6 @@ func deployed(t *testing.T, env string) {
 		"OIDC_CLIENT_SECRET":  "secret",
 		// openssl rand -base64 32 (a fixed test value)
 		"SESSION_ENCRYPTION_KEY":    "q83vEjRWeJq7zN4P0O1Qk2l3m4n5o6p7q8r9s0t1u2s=",
-		"ORBIT_ALLOWED_EMAILS":      "a@kthais.com, B@kthais.com",
-		"ORBIT_SYNC_EMAILS":         "b@kthais.com",
 		"SIGN_IN_DOMAIN":            "kthais.com",
 		"SYNC_MODE":                 "",
 		"SYNC_MAX_REMOVALS":         "",
@@ -36,6 +34,15 @@ func deployed(t *testing.T, env string) {
 	} {
 		t.Setenv(k, v)
 	}
+	unsetenv(t, "ORBIT_ALLOWED_EMAILS")
+	unsetenv(t, "ORBIT_SYNC_EMAILS")
+}
+
+// unsetenv removes k for the test and restores it after; t.Setenv can only set.
+func unsetenv(t *testing.T, k string) {
+	t.Helper()
+	t.Setenv(k, "")
+	require.NoError(t, os.Unsetenv(k))
 }
 
 func local(t *testing.T) {
@@ -55,8 +62,7 @@ func TestDeployedConfigIsValid(t *testing.T) {
 		require.NoError(t, c.Validate(), env)
 		assert.Nil(t, c.DevUser())
 		assert.True(t, c.OIDCEnabled())
-		assert.Equal(t, []string{"a@kthais.com", "b@kthais.com"}, c.AllowedEmails, "lowercased, sorted")
-		assert.Equal(t, []string{"b@kthais.com"}, c.SyncEmails)
+		assert.Empty(t, c.LegacyAccessVariables)
 	}
 }
 
@@ -152,39 +158,23 @@ func TestLocalOIDCMayUseHTTPOnLoopback(t *testing.T) {
 	assert.NoError(t, Load().Validate())
 }
 
-func TestEmptyAllowlistsAreValidButGrantNothing(t *testing.T) {
+// 1.0.0's allowlists are noticed, even malformed or empty, so the server can warn, but they're not read:
+// Config has nowhere to put their values (docs/adr/0009).
+func TestLegacyAllowlistsAreOnlyNoticed(t *testing.T) {
 	deployed(t, EnvProduction)
-	t.Setenv("ORBIT_ALLOWED_EMAILS", "")
+	t.Setenv("ORBIT_ALLOWED_EMAILS", "a@kthais.com,not-an-email")
 	t.Setenv("ORBIT_SYNC_EMAILS", "")
 
 	c := Load()
-	require.NoError(t, c.Validate(), "starting without a list is fine: it lets nobody in")
-	assert.False(t, c.Policy().Allows("a@kthais.com"))
+	require.NoError(t, c.Validate())
+	assert.Equal(t, []string{"ORBIT_ALLOWED_EMAILS", "ORBIT_SYNC_EMAILS"}, c.LegacyAccessVariables)
 }
 
-func TestSyncEmailsMustAlsoBeAllowed(t *testing.T) {
+func TestSignInDomainIsNormalized(t *testing.T) {
 	deployed(t, EnvProduction)
-	t.Setenv("ORBIT_SYNC_EMAILS", "c@kthais.com")
+	t.Setenv("SIGN_IN_DOMAIN", " @KTHAIS.com")
 
-	assert.ErrorContains(t, Load().Validate(), "c@kthais.com is in ORBIT_SYNC_EMAILS but not in ORBIT_ALLOWED_EMAILS")
-}
-
-func TestMalformedEmails(t *testing.T) {
-	deployed(t, EnvProduction)
-	t.Setenv("ORBIT_ALLOWED_EMAILS", "a@kthais.com,not-an-email")
-
-	assert.ErrorContains(t, Load().Validate(), `"not-an-email"`)
-}
-
-func TestPolicyUsesTheDomain(t *testing.T) {
-	deployed(t, EnvProduction)
-	t.Setenv("ORBIT_ALLOWED_EMAILS", "a@kthais.com,a@gmail.com")
-	t.Setenv("SIGN_IN_DOMAIN", "@KTHAIS.com")
-
-	p := Load().Policy()
-
-	assert.True(t, p.Allows("a@kthais.com"))
-	assert.False(t, p.Allows("a@gmail.com"))
+	assert.Equal(t, "kthais.com", Load().SignInDomain)
 }
 
 func TestSessionEncryptionKey(t *testing.T) {

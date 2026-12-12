@@ -1,6 +1,6 @@
 # 0005. Refresh data: Orbit keeps the managed Luma tags in line
 
-Status: Proposed
+Status: Proposed; who may start a run superseded by 0009 (operators and admins)
 
 ## Context
 The Community Overview counts members per managed Luma tag (ADR 0003). The tags were assigned by

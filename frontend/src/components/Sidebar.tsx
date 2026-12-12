@@ -1,17 +1,20 @@
-import { primaryNav, secondaryNav, type NavItem } from '../navigation'
+import { useContext } from 'react'
+import { primaryNav, secondaryNav, visibleNav, type NavItem } from '../navigation'
+import { SessionContext } from '../session'
 import { Icon } from './Icon'
 import { OrbitBrand } from './OrbitLogo'
 
 export function Sidebar({ activeId, onNavigate }: { activeId: string; onNavigate?: () => void }) {
+  const isAdmin = useContext(SessionContext)?.user.can_manage_access ?? false
   return (
     <div className="flex h-full min-h-full flex-col bg-sidebar px-4 py-6">
       <div className="px-3">
         <OrbitBrand />
       </div>
       <nav aria-label="Main" className="mt-10 flex flex-1 flex-col">
-        <NavList items={primaryNav} activeId={activeId} onNavigate={onNavigate} />
+        <NavList items={visibleNav(primaryNav, isAdmin)} activeId={activeId} onNavigate={onNavigate} />
         <div className="mt-auto pt-8">
-          <NavList items={secondaryNav} activeId={activeId} onNavigate={onNavigate} />
+          <NavList items={visibleNav(secondaryNav, isAdmin)} activeId={activeId} onNavigate={onNavigate} />
         </div>
       </nav>
     </div>

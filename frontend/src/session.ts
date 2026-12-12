@@ -5,6 +5,8 @@ export type SessionValue = {
   user: User
   signOut: () => void
   expired: () => void
+  // reload reads /api/me again, after a change to the signed-in user's own role.
+  reload: () => void
 }
 
 export const SessionContext = createContext<SessionValue | null>(null)

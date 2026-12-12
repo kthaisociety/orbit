@@ -45,7 +45,7 @@ function demographics(overrides: Partial<Demographics['normalized']['coverage']>
   }
 }
 
-const devUser: User = { sub: 'dev', email: 'dev@kthais.com', name: 'Dev User', can_sync: false }
+const devUser: User = { id: 'u-dev', sub: 'dev', email: 'dev@kthais.com', name: 'Dev User', role: 'viewer', can_sync: false, can_manage_access: false }
 
 // Stubs the backend: each path answers with its next queued response, the last one repeating.
 function stubAPI(routes: Record<string, Response[]>) {

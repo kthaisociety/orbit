@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
+	"github.com/kthaisociety/orbit/internal/access"
 	"github.com/kthaisociety/orbit/internal/auth"
 	"github.com/kthaisociety/orbit/internal/auth/authtest"
 	"github.com/kthaisociety/orbit/internal/database/databasetest"
@@ -28,23 +29,32 @@ type signInApp struct {
 	db       *gorm.DB
 }
 
-func newSignInApp(t *testing.T, db *gorm.DB, policy auth.Policy) *signInApp {
-	return newProviderApp(t, db, policy, auth.ProviderIdentity, "")
+// users are who an admin has given access, by email.
+type users map[string]auth.Role
+
+func newSignInApp(t *testing.T, db *gorm.DB, u users) *signInApp {
+	return newProviderApp(t, db, u, auth.ProviderIdentity, "")
 }
 
-func newProviderApp(t *testing.T, db *gorm.DB, policy auth.Policy, provider, domain string) *signInApp {
+func newProviderApp(t *testing.T, db *gorm.DB, u users, provider, domain string) *signInApp {
 	t.Helper()
 	p := authtest.NewProvider(t)
 	p.Google = provider == auth.ProviderGoogle
-	return newAppWith(t, db, policy, provider, domain, p)
+	return newAppWith(t, db, u, provider, domain, p)
 }
 
+// signInDomain is SIGN_IN_DOMAIN in these apps.
+const signInDomain = "kthais.com"
+
 // newAppWith reuses provider p, so the app is the same provider and client as before: a redeploy.
-func newAppWith(t *testing.T, db *gorm.DB, policy auth.Policy, provider, domain string, p *authtest.Provider) *signInApp {
+func newAppWith(t *testing.T, db *gorm.DB, u users, provider, domain string, p *authtest.Provider) *signInApp {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	if db == nil {
 		db = databasetest.Open(t)
+	}
+	for email, role := range u {
+		require.NoError(t, db.Exec("INSERT INTO users (email, role, added_by) VALUES (?, ?, 'test') ON CONFLICT (email) DO UPDATE SET role = EXCLUDED.role", email, role).Error)
 	}
 	cfg := auth.OIDCConfig{Provider: provider, Issuer: p.URL, ClientID: authtest.ClientID, ClientSecret: authtest.ClientSecret,
 		Key: authtest.Key, PublicURL: orbitURL, HostedDomain: domain}
@@ -53,7 +63,7 @@ func newAppWith(t *testing.T, db *gorm.DB, policy auth.Policy, provider, domain 
 	oidc := auth.NewOIDC(cfg)
 	r := NewRouter(Deps{
 		Members: fakeMembers{}, PingDB: func(context.Context) error { return nil }, Frontend: builtUI,
-		Guard: auth.NewGuard(sessions, policy), OIDC: oidc, PublicURL: orbitURL,
+		Guard: auth.NewGuard(sessions, signInDomain), OIDC: oidc, PublicURL: orbitURL, Access: access.NewStore(db, signInDomain),
 	})
 	return &signInApp{t: t, router: r, provider: p, db: db}
 }
@@ -108,10 +118,10 @@ func (b *browser) notice() string {
 	return ""
 }
 
-var allowMember = auth.NewPolicy([]string{"member@kthais.com"}, nil, "kthais.com")
+var allowMember = users{"member@kthais.com": auth.RoleViewer}
 
 func TestSignInThroughIdentity(t *testing.T) {
-	app := newSignInApp(t, nil, auth.NewPolicy([]string{"member@kthais.com"}, []string{"member@kthais.com"}, "kthais.com"))
+	app := newSignInApp(t, nil, users{"member@kthais.com": auth.RoleOperator})
 	b := app.browser()
 
 	assert.Equal(t, http.StatusUnauthorized, b.get("/api/me").Code, "signed out first")
@@ -124,12 +134,29 @@ func TestSignInThroughIdentity(t *testing.T) {
 	assert.Empty(t, b.notice())
 	me := b.get("/api/me")
 	require.Equal(t, http.StatusOK, me.Code)
-	assert.JSONEq(t, `{"sub":"user-1","email":"member@kthais.com","name":"","can_sync":true}`, me.Body.String())
+	assertMe(t, me, "member@kthais.com", auth.RoleOperator)
 	assert.Equal(t, http.StatusOK, b.get("/api/community/demographics").Code)
 }
 
-func TestSignInNotOnTheAllowlist(t *testing.T) {
-	app := newSignInApp(t, nil, auth.NewPolicy([]string{"someone.else@kthais.com"}, nil, ""))
+// assertMe checks /api/me's answer: who, their role, and what it lets them do.
+func assertMe(t *testing.T, w *httptest.ResponseRecorder, email string, role auth.Role) {
+	t.Helper()
+	var me struct {
+		ID, Sub, Email, Name, Role string
+		CanSync                    bool `json:"can_sync"`
+		CanManageAccess            bool `json:"can_manage_access"`
+	}
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &me))
+	assert.NotEmpty(t, me.ID)
+	assert.Equal(t, "user-1", me.Sub)
+	assert.Equal(t, email, me.Email)
+	assert.Equal(t, string(role), me.Role)
+	assert.Equal(t, role != auth.RoleViewer, me.CanSync)
+	assert.Equal(t, role == auth.RoleAdmin, me.CanManageAccess)
+}
+
+func TestSignInWithoutAccess(t *testing.T) {
+	app := newSignInApp(t, nil, users{"someone.else@kthais.com": auth.RoleAdmin})
 	b := app.browser()
 
 	w := b.signIn()
@@ -147,8 +174,8 @@ func TestSignInNotOnTheAllowlist(t *testing.T) {
 	assert.Zero(t, n)
 }
 
-func TestSignInWithAnEmptyAllowlistLetsNobodyIn(t *testing.T) {
-	b := newSignInApp(t, nil, auth.NewPolicy(nil, nil, "")).browser()
+func TestSignInWithNoUsersLetsNobodyIn(t *testing.T) {
+	b := newSignInApp(t, nil, nil).browser()
 
 	b.signIn()
 
@@ -157,7 +184,8 @@ func TestSignInWithAnEmptyAllowlistLetsNobodyIn(t *testing.T) {
 }
 
 func TestSignInOutsideTheOrganisationDomain(t *testing.T) {
-	app := newSignInApp(t, nil, auth.NewPolicy([]string{"member@gmail.com"}, nil, "kthais.com"))
+	// Even with a row for them (the store wouldn't add one; the database is checked anyway).
+	app := newSignInApp(t, nil, users{"member@gmail.com": auth.RoleAdmin})
 	app.provider.Claims = map[string]any{"email": "member@gmail.com"}
 	b := app.browser()
 
@@ -191,22 +219,42 @@ func TestFailedSignInsSayOnlyFailed(t *testing.T) {
 	assert.NotContains(t, w.Body.String(), "verifying", "no internal detail reaches the browser")
 }
 
-func TestRemovingSomeoneFromTheAllowlistEndsTheirAccess(t *testing.T) {
-	db := databasetest.Open(t)
-	before := newSignInApp(t, db, allowMember)
-	b := before.browser()
+func TestRemovingSomeoneEndsTheirAccessAtOnce(t *testing.T) {
+	app := newSignInApp(t, nil, allowMember)
+	b := app.browser()
 	b.signIn()
 	require.Equal(t, http.StatusOK, b.get("/api/me").Code)
 
-	// The next deploy, same provider, with the list changed: the session still exists, the person isn't
-	// allowed.
-	after := newAppWith(t, db, auth.NewPolicy([]string{"another@kthais.com"}, nil, ""), auth.ProviderIdentity, "", before.provider)
-	b.app = after
+	require.NoError(t, app.db.Exec("DELETE FROM users WHERE email = 'member@kthais.com'").Error)
+
+	assert.Equal(t, http.StatusUnauthorized, b.get("/api/me").Code, "their session went with them")
+	assert.Equal(t, http.StatusUnauthorized, b.get("/api/community/demographics").Code)
+}
+
+func TestARoleChangeAppliesToTheNextRequest(t *testing.T) {
+	app := newSignInApp(t, nil, allowMember)
+	b := app.browser()
+	b.signIn()
+	assertMe(t, b.get("/api/me"), "member@kthais.com", auth.RoleViewer)
+
+	require.NoError(t, app.db.Exec("UPDATE users SET role = 'admin' WHERE email = 'member@kthais.com'").Error)
+	assertMe(t, b.get("/api/me"), "member@kthais.com", auth.RoleAdmin)
+
+	require.NoError(t, app.db.Exec("UPDATE users SET role = 'viewer' WHERE email = 'member@kthais.com'").Error)
+	assertMe(t, b.get("/api/me"), "member@kthais.com", auth.RoleViewer)
+	assert.Equal(t, http.StatusForbidden, b.get("/api/access/users").Code)
+}
+
+func TestTheDatabaseFailingFailsClosed(t *testing.T) {
+	app := newSignInApp(t, nil, allowMember)
+	b := app.browser()
+	b.signIn()
+	require.NoError(t, app.db.Exec("ALTER TABLE users RENAME TO users_gone").Error)
 
 	w := b.get("/api/me")
-	assert.Equal(t, http.StatusForbidden, w.Code)
-	assert.Equal(t, http.StatusForbidden, b.get("/api/community/demographics").Code)
-	assert.Contains(t, w.Body.String(), "member@kthais.com", "the page can say who is signed in")
+
+	assert.Equal(t, http.StatusInternalServerError, w.Code)
+	assert.NotContains(t, w.Body.String(), "users_gone", "no database detail reaches the browser")
 }
 
 func TestSignOut(t *testing.T) {
@@ -271,7 +319,7 @@ func TestAuthResponsesAreNotCached(t *testing.T) {
 }
 
 func TestGoogleSignInThroughOrbit(t *testing.T) {
-	app := newProviderApp(t, nil, auth.NewPolicy([]string{"member@kthais.com"}, []string{"member@kthais.com"}, "kthais.com"), auth.ProviderGoogle, "kthais.com")
+	app := newProviderApp(t, nil, users{"member@kthais.com": auth.RoleOperator}, auth.ProviderGoogle, "kthais.com")
 	app.provider.Claims = map[string]any{"hd": "kthais.com"}
 	b := app.browser()
 
@@ -280,14 +328,14 @@ func TestGoogleSignInThroughOrbit(t *testing.T) {
 	require.Equal(t, "/", w.Header().Get("Location"))
 	me := b.get("/api/me")
 	require.Equal(t, http.StatusOK, me.Code)
-	assert.JSONEq(t, `{"sub":"user-1","email":"member@kthais.com","name":"","can_sync":true}`, me.Body.String())
+	assertMe(t, me, "member@kthais.com", auth.RoleOperator)
 	var stored bool
 	require.NoError(t, app.db.Raw("SELECT id_token IS NOT NULL FROM sessions").Scan(&stored).Error)
 	assert.False(t, stored, "no ID token stored with Google: logout doesn't use one")
 }
 
 func TestGoogleAccountOutsideTheWorkspace(t *testing.T) {
-	app := newProviderApp(t, nil, auth.NewPolicy([]string{"member@gmail.com"}, nil, "kthais.com"), auth.ProviderGoogle, "kthais.com")
+	app := newProviderApp(t, nil, users{"member@gmail.com": auth.RoleViewer}, auth.ProviderGoogle, "kthais.com")
 	app.provider.Claims = map[string]any{"email": "member@gmail.com"}
 	b := app.browser()
 
@@ -298,8 +346,8 @@ func TestGoogleAccountOutsideTheWorkspace(t *testing.T) {
 	assert.NotContains(t, b.cookies, "__Host-orbit_session")
 }
 
-func TestGoogleNotOnTheAllowlistGoesBackToTheSignInPage(t *testing.T) {
-	app := newProviderApp(t, nil, auth.NewPolicy([]string{"someone.else@kthais.com"}, nil, "kthais.com"), auth.ProviderGoogle, "kthais.com")
+func TestGoogleWithoutAccessGoesBackToTheSignInPage(t *testing.T) {
+	app := newProviderApp(t, nil, users{"someone.else@kthais.com": auth.RoleViewer}, auth.ProviderGoogle, "kthais.com")
 	app.provider.Claims = map[string]any{"hd": "kthais.com"}
 	b := app.browser()
 
@@ -350,4 +398,19 @@ func TestProviderEndpoint(t *testing.T) {
 		assert.JSONEq(t, tc.want, w.Body.String())
 	}
 	assert.JSONEq(t, `{"provider":"dev"}`, get(newTestRouter(fakeMembers{}, builtUI), "/auth/provider").Body.String())
+}
+
+func TestAnotherAccountForTheSameEmailIsRefused(t *testing.T) {
+	app := newSignInApp(t, nil, allowMember)
+	first := app.browser()
+	first.signIn()
+	require.Equal(t, http.StatusOK, first.get("/api/me").Code)
+
+	app.provider.Claims = map[string]any{"sub": "user-2"}
+	b := app.browser()
+	b.signIn()
+
+	assert.Equal(t, "not-allowed", b.notice())
+	assert.NotContains(t, b.cookies, "__Host-orbit_session")
+	assert.Equal(t, http.StatusOK, first.get("/api/me").Code, "the bound account is unaffected")
 }

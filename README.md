@@ -7,8 +7,8 @@ Dashboards for the KTHAIS growth team: who is in the Luma "Community" tier, brok
 registration answers (graduation year, areas of interest, …). A proof of concept: until identity-service
 is live, a dev user stands in for sign-in ([PCR 0006](docs/pcr/0006-simulated-sign-in-until-identity-service.md)).
 People sign in with Google until identity-service is live ([ADR 0006](docs/adr/0006-sign-in-with-google-until-identity-service.md)),
-through identity-service after that ([ADR 0004](docs/adr/0004-sign-in-through-identity-service.md)); either way only those
-on Orbit's allowlist get in. The dev user remains for local development only.
+through identity-service after that ([ADR 0004](docs/adr/0004-sign-in-through-identity-service.md)); either way only people an
+admin has given access get in, with a role: viewer, operator or admin ([ADR 0009](docs/adr/0009-users-and-roles-in-orbit.md)). The dev user remains for local development only.
 
 One repo, one image: a Go server serves the JSON API under `/api` and the frontend (Vite + React, embedded
 in the binary) on every other path. Member data comes from [luma-service](../luma-service).
@@ -23,6 +23,7 @@ Needs Go 1.26, Node 24 and Docker, plus luma-service running locally.
 docker compose up -d                      # Postgres on 127.0.0.1:5435
 cp .env.example .env                      # LUMA_SERVICE_SECRET = luma-service's
 # 3. the backend
+go run ./cmd/server appoint-admin dev@kthais.com   # once: the dev user's access (ADR 0009)
 go run ./cmd/server                       # 127.0.0.1:8000
 # 4. the frontend, with hot reload
 cd frontend && npm install && npm run dev      # http://127.0.0.1:5173, /api proxied to 8000
@@ -39,6 +40,16 @@ make test-backend     # go vet, go test -race ./...; database tests need `docker
 make test-frontend    # lint, Vitest, build, in frontend/
 ```
 
+## Commands
+
+From the same binary or image (`./orbit …` in `/app`); they need `DATABASE_URL` (and `SIGN_IN_DOMAIN`):
+
+- `appoint-admin [-force] EMAIL`: the environment's first admin, once ([ADR 0009](docs/adr/0009-users-and-roles-in-orbit.md)).
+  Refuses while there's an admin; `-force` is for recovery, and clears the email's subject binding.
+- `migrate-down-to VERSION`: reverts migrations, for a rollback; `5` before going back to 1.0.0 (ADR 0009's
+  runbook). Refuses below 3.
+- `print-allowlists`: 1.0.0's allowlist values for today's users, to set before a rollback (ADR 0009).
+
 ## Database
 
 The schema is SQL files in `internal/database/migrations/`, applied by the server at startup
@@ -51,9 +62,15 @@ The schema is SQL files in `internal/database/migrations/`, applied by the serve
 | `GET /api/health` | `{"service":"orbit","status":"healthy"}`, or 503 if the database is unreachable |
 | `GET /auth/login`, `GET /auth/callback`, `POST /auth/logout` | sign-in with the configured provider, and sign-out ([ADR 0004](docs/adr/0004-sign-in-through-identity-service.md), [0006](docs/adr/0006-sign-in-with-google-until-identity-service.md)) |
 | `GET /auth/provider` | public: `{"provider":"google","domain":"kthais.com"}`, for the sign-in page |
-| `GET /api/me` | the signed-in user: `{"sub":"…","email":"…","name":"…","can_sync":false}`; 401 if no one is, 403 if not on the allowlist |
+| `GET /api/me` | the signed-in user: `{"id":"…","sub":"…","email":"…","name":"…","role":"viewer","can_sync":false,"can_manage_access":false}`; 401 if no one is, 403 if the dev user has no access |
 | `GET /api/community/sync` | the latest Refresh data run and `last_succeeded_at` ([ADR 0005](docs/adr/0005-refresh-data-keeps-tags-in-line.md)): counts and tag names only |
-| `POST /api/community/sync` | starts Refresh data (only `ORBIT_SYNC_EMAILS`; needs the `X-Orbit-Request` header): 202, or 409 while one runs |
+| `POST /api/community/sync` | starts Refresh data (operators and admins; needs the `X-Orbit-Request` header): 202, or 409 while one runs |
+| `GET /api/access/users` | admins: `[{"id","email","name","role","added_by","created_at","last_sign_in_at"}]`, by email |
+| `POST /api/access/users` | admins: `{"email","role"}` gives someone access: 201; 400 for another domain, a bad role or extra fields; 409 if they have access |
+| `PATCH /api/access/users/:id` | admins: `{"role"}`: 200; 400 on yourself (hand over instead); 409 if it would leave no admin |
+| `DELETE /api/access/users/:id` | admins: revokes access and signs them out: 204; 400 on yourself; 409 for the last admin |
+| `POST /api/access/hand-over` | admins: `{"to":"<id>","step_down_to":"operator"\|"viewer"}`: makes them admin and you that role, at once |
+| `GET /api/access/events?limit=N` | admins: the audit log, newest first: `[{"id","at","actor","action","target_email","old_role","new_role"}]`; N 1–200, default 50 |
 | `GET /api/community/demographics` | `{"member_count":N,"questions":[…],"normalized":{…}}`: aggregates only, see below |
 
 `questions` is the answer-based view, unchanged:
@@ -90,9 +107,8 @@ All from env, read by the Go server ([PCR 0001](docs/pcr/0001-config-from-env.md
 | `OIDC_ISSUER` | no | with `google`, `https://accounts.google.com` (the default, and the only value accepted outside local); with `identity-service`, e.g. `https://identity-staging.kthais.com` |
 | `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | yes | Orbit's OAuth client with the provider, one per environment; changing it signs everyone out |
 | `SESSION_ENCRYPTION_KEY` | yes | 32 random bytes, base64 (`openssl rand -base64 32`); signs sign-in flow cookies and encrypts stored ID tokens; required with OIDC, one per environment |
-| `ORBIT_ALLOWED_EMAILS` | no | who may use Orbit, comma-separated; empty lets nobody in. Deployed: in `deployments`' `project.yaml`, changed by reviewed PR |
-| `ORBIT_SYNC_EMAILS` | no | who may also refresh the Luma tags; must be a subset of the above. Deployed: as above |
-| `SIGN_IN_DOMAIN` | no | e.g. `kthais.com`: emails must be in this domain; with `google`, also the Workspace (`hd`) accounts must belong to. Set it wherever Orbit runs with Google |
+| `SIGN_IN_DOMAIN` | no | e.g. `kthais.com`: only emails in this domain can sign in or be given access; with `google`, also the Workspace (`hd`) accounts must belong to. Set it wherever Orbit runs with Google |
+| `ORBIT_ALLOWED_EMAILS`, `ORBIT_SYNC_EMAILS` | no | 1.0.0's allowlists: grant nothing now, and the server warns if they're set. Remove them; access is on the Access page ([ADR 0009](docs/adr/0009-users-and-roles-in-orbit.md)) |
 | `DEV_USER_EMAIL` | no | local development only: signs every request in as this user; refused unless `APP_ENV=local`, a loopback `HOST` and no OIDC client |
 | `HOST`, `PORT` | no | default all interfaces, `8000` |
 

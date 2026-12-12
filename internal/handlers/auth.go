@@ -45,7 +45,19 @@ func authRoutes(r *gin.Engine, d Deps) {
 	}
 	secure := strings.HasPrefix(d.PublicURL, "https://")
 	sessions := d.Guard.Sessions()
-	policy := d.Guard.Policy()
+	domain := d.Guard.Domain()
+
+	// notAllowed ends identity's session too, or the next sign-in silently picks the same account. With
+	// Google there's no such endpoint; its account picker does the job.
+	notAllowed := func(c *gin.Context, idToken, why string) {
+		log.Printf("sign-in refused: %s", why)
+		setNotice(c, secure, "not-allowed")
+		to := d.OIDC.EndSessionURL(c.Request.Context(), idToken)
+		if to == "" {
+			to = "/"
+		}
+		c.Redirect(http.StatusFound, to)
+	}
 
 	g.GET("/login", func(c *gin.Context) {
 		to, err := d.OIDC.Begin(c.Request.Context(), c.Writer)
@@ -72,19 +84,21 @@ func authRoutes(r *gin.Engine, d Deps) {
 			c.Redirect(http.StatusFound, "/")
 			return
 		}
-		if !policy.Allows(id.Email) {
-			log.Printf("sign-in refused: not-allowed")
-			setNotice(c, secure, "not-allowed")
-			// End identity's session too, or the next sign-in silently picks the same account. With Google
-			// there's no such endpoint; its account picker does the job.
-			to := d.OIDC.EndSessionURL(c.Request.Context(), id.IDToken)
-			if to == "" {
-				to = "/"
-			}
-			c.Redirect(http.StatusFound, to)
+		// Only people an admin (or appoint-admin) added get in: being in the domain isn't enough.
+		if !auth.InDomain(id.Email, domain) {
+			notAllowed(c, id.IDToken, "not-allowed")
 			return
 		}
-		err = sessions.Start(c.Writer, c.Request, auth.Session{Subject: id.Subject, Email: id.Email, Name: id.Name, IDToken: id.IDToken})
+		_, err = sessions.Start(c.Writer, c.Request, auth.Session{Subject: id.Subject, Email: id.Email, Name: id.Name, IDToken: id.IDToken})
+		switch {
+		case errors.Is(err, auth.ErrNotAUser):
+			notAllowed(c, id.IDToken, "not-allowed")
+			return
+		case errors.Is(err, auth.ErrSubjectMismatch):
+			// Logged distinctly (still without the email) for whoever investigates; the page says only no access.
+			notAllowed(c, id.IDToken, "subject-mismatch")
+			return
+		}
 		if err != nil {
 			_ = c.Error(err)
 			setNotice(c, secure, auth.ReasonFailed)

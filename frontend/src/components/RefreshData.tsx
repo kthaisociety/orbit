@@ -14,7 +14,7 @@ const phases: Record<string, string> = {
   verifying: 'Checking the result…',
 }
 
-// Only people on ORBIT_SYNC_EMAILS get Refresh data; everyone else gets a plain reload.
+// Only operators and admins get Refresh data; viewers get a plain reload.
 export function RefreshData({ onReload }: { onReload: () => void }) {
   const { user, expired } = useSession()
   const [status, setStatus] = useState<SyncStatus | null>(null)

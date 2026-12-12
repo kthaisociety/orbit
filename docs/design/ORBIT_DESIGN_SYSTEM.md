@@ -102,7 +102,7 @@ These numbers are the reason for these rules:
   7, Gender 5. Long single-card lists (interests) split into two ranked columns from `lg`
   (`BarList columns={2}`), so no bar stretches across the full content width.
 - Corners are `rounded-lg` on cards, `rounded-md` on controls, `rounded-full` on bars and avatars.
-  There are no shadows on the canvas; the mobile drawer is the only shadowed element.
+  There are no shadows on the canvas; only overlays (the mobile drawer and dialogs) have one.
 - Pages scroll. Give each chart the height it needs; never squeeze a page into one screen.
 
 ## Components
@@ -121,6 +121,8 @@ These numbers are the reason for these rules:
 | `DonutChart` | `DonutChart.tsx` | Single-valued categories with 4 or fewer values, with a "Not recorded" remainder. Never for multi-valued categories. Segments are interactive: hover, Tab focus or tap shows name, share and "N of total members" in the hole, with the segment's colour; Escape or tapping elsewhere clears it. Pointers are hit-tested by angle (`donutGeometry.ts`), so tiny segments get at least 6% of the ring |
 | `EmptyState`, `ErrorState`, `LoadingState` | `States.tsx` | Nothing to show; a failure with "Try again"; skeleton blocks |
 | `Icon` | `Icon.tsx` | Orbit's 24px line icons, `currentColor`, decorative |
+| `Dialog` | `Dialog.tsx` | A modal on the sidebar surface, over the drawer's backdrop: focus moves in and is trapped, Escape, the close button or the backdrop closes it (not while saving), focus returns to its opener. With `primaryButton` (ivory), `secondaryButton` (outlined), `fieldClass` and `FormError` (an ivory left border, an icon and words: no red) |
+| Tables | `pages/AccessManagement.tsx` | On a `Card`, scrolling sideways on phones: `text-sm`, muted column heads, `border-icon` row rules, a row header for the person. Every action names its row for screen readers (`Remove x@kthais.com`) |
 
 **Choosing a chart:**
 - Horizontal bars (`BarList`) for ranked distributions (fields, universities, interests), on a fixed
@@ -140,8 +142,10 @@ Sections are declared in `src/navigation.ts`.
 - An item without one is planned. It's dimmed, carries a small "Soon" label (13px muted text in an `icon`
   border), isn't a link or focusable, has a "coming soon" tooltip, and tells screen readers "coming soon,
   not available yet".
-- **To ship a section:** add its page, add a client-side router in `App.tsx` (none exists while there's
-  only one page), and give the item its `href`.
+- An item with `adminOnly` (Access) is shown only to admins (`can_manage_access` from `/api/me`). That's
+  presentation only: the API refuses everyone else.
+- **To ship a section:** add its page, add its path to the switch in `App.tsx` (the path is the router
+  while there are two pages), and give the item its `href`.
 
 Don't add pages that only say "coming soon".
 

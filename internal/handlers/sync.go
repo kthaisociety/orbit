@@ -64,11 +64,12 @@ func startSync(s Sync) gin.HandlerFunc {
 	}
 }
 
-// syncRoutes: anyone allowed in may read the status; starting a run needs ORBIT_SYNC_EMAILS.
+// syncRoutes: anyone signed in may read the status; starting a run needs operator or admin. A run, once
+// started, finishes even if its starter loses access meanwhile (docs/adr/0009).
 func syncRoutes(g *gin.RouterGroup, s Sync) {
 	if s == nil {
 		return
 	}
 	g.GET("/community/sync", status(s))
-	g.POST("/community/sync", auth.RequireSync(), startSync(s))
+	g.POST("/community/sync", auth.RequireRole(auth.RoleOperator), startSync(s))
 }

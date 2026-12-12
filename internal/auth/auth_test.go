@@ -1,6 +1,8 @@
 package auth_test
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -11,65 +13,94 @@ import (
 	"github.com/kthaisociety/orbit/internal/auth"
 )
 
-func TestPolicyFailsClosed(t *testing.T) {
-	empty := auth.NewPolicy(nil, nil, "")
-	assert.False(t, empty.Allows("anyone@kthais.com"), "an empty allowlist lets nobody in")
-	assert.False(t, empty.CanSync("anyone@kthais.com"))
-	assert.False(t, empty.Allows(""))
+func TestRolesIncludeTheOnesBefore(t *testing.T) {
+	assert.True(t, auth.RoleAdmin.AtLeast(auth.RoleOperator))
+	assert.True(t, auth.RoleAdmin.AtLeast(auth.RoleViewer))
+	assert.True(t, auth.RoleOperator.AtLeast(auth.RoleViewer))
+	assert.False(t, auth.RoleOperator.AtLeast(auth.RoleAdmin))
+	assert.False(t, auth.RoleViewer.AtLeast(auth.RoleOperator))
+	for _, bad := range []auth.Role{"", "Admin", "owner", "admin "} {
+		assert.False(t, bad.Valid(), "%q", bad)
+		assert.False(t, bad.AtLeast(auth.RoleViewer), "an unknown role grants nothing: %q", bad)
+	}
 }
 
-func TestPolicyAllowlists(t *testing.T) {
-	p := auth.NewPolicy([]string{"Viewer@KTHAIS.com", "syncer@kthais.com"}, []string{"syncer@kthais.com", "outsider@kthais.com"}, "")
-
-	assert.True(t, p.Allows("viewer@kthais.com"), "compared lowercased")
-	assert.True(t, p.Allows(" VIEWER@kthais.com "))
-	assert.False(t, p.CanSync("viewer@kthais.com"))
-	assert.True(t, p.CanSync("syncer@kthais.com"))
-	assert.False(t, p.Allows("stranger@kthais.com"))
-	assert.False(t, p.CanSync("outsider@kthais.com"), "sync needs access too")
-	assert.False(t, p.Allows("viewer@kthais.com.evil.example"))
+func TestInDomain(t *testing.T) {
+	assert.True(t, auth.InDomain("a@kthais.com", "kthais.com"))
+	assert.True(t, auth.InDomain("A@KTHAIS.com", "kthais.com"))
+	assert.True(t, auth.InDomain("a@gmail.com", ""), "no domain configured")
+	assert.False(t, auth.InDomain("a@gmail.com", "kthais.com"))
+	assert.False(t, auth.InDomain("a@notkthais.com", "kthais.com"))
+	assert.False(t, auth.InDomain("a@kthais.com.evil.example", "kthais.com"))
 }
 
-func TestPolicyDomain(t *testing.T) {
-	p := auth.NewPolicy([]string{"member@kthais.com", "member@gmail.com"}, nil, "kthais.com")
+type directory struct {
+	users map[string]auth.User
+	err   error
+}
 
-	assert.True(t, p.Allows("member@kthais.com"))
-	assert.False(t, p.Allows("member@gmail.com"), "listed, but outside the organisation's domain")
-	assert.False(t, auth.NewPolicy([]string{"a@notkthais.com"}, nil, "kthais.com").Allows("a@notkthais.com"))
+func (d directory) UserByEmail(_ context.Context, email string) (*auth.User, error) {
+	if d.err != nil {
+		return nil, d.err
+	}
+	if u, ok := d.users[email]; ok {
+		return &u, nil
+	}
+	return nil, nil
 }
 
 func guarded(g *auth.Guard) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	r.GET("/me", g.RequireUser(), func(c *gin.Context) { c.JSON(http.StatusOK, auth.Current(c)) })
-	r.POST("/sync", g.RequireUser(), auth.RequireSync(), func(c *gin.Context) { c.Status(http.StatusAccepted) })
+	r.POST("/sync", g.RequireUser(), auth.RequireRole(auth.RoleOperator), func(c *gin.Context) { c.Status(http.StatusAccepted) })
+	r.POST("/admin", g.RequireUser(), auth.RequireRole(auth.RoleAdmin), func(c *gin.Context) { c.Status(http.StatusOK) })
 	return r
 }
 
+func serve(r http.Handler, method, path string) int {
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(method, path, nil))
+	return w.Code
+}
+
 func TestDevGuard(t *testing.T) {
-	dev := &auth.User{Subject: "dev", Email: "dev@kthais.com"}
-	allowed := auth.NewPolicy([]string{"dev@kthais.com"}, nil, "")
+	dev := &auth.User{Subject: "dev", Email: "dev@kthais.com", Name: "Dev User"}
+	with := func(role auth.Role) directory {
+		return directory{users: map[string]auth.User{"dev@kthais.com": {ID: "u1", Email: "dev@kthais.com", Role: role}}}
+	}
 
 	t.Run("no dev user: 401", func(t *testing.T) {
-		w := httptest.NewRecorder()
-		guarded(auth.NewDevGuard(nil, allowed)).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/me", nil))
-		assert.Equal(t, http.StatusUnauthorized, w.Code)
+		assert.Equal(t, http.StatusUnauthorized, serve(guarded(auth.NewDevGuard(nil, with(auth.RoleAdmin), "")), http.MethodGet, "/me"))
 	})
-	t.Run("dev user still needs the allowlist", func(t *testing.T) {
-		w := httptest.NewRecorder()
-		guarded(auth.NewDevGuard(dev, auth.NewPolicy(nil, nil, ""))).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/me", nil))
-		assert.Equal(t, http.StatusForbidden, w.Code)
+	t.Run("the dev user still needs a users row", func(t *testing.T) {
+		assert.Equal(t, http.StatusForbidden, serve(guarded(auth.NewDevGuard(dev, directory{}, "")), http.MethodGet, "/me"))
 	})
-	t.Run("allowed dev user, without sync", func(t *testing.T) {
-		r := guarded(auth.NewDevGuard(dev, allowed))
+	t.Run("the dev user's role decides", func(t *testing.T) {
+		r := guarded(auth.NewDevGuard(dev, with(auth.RoleViewer), ""))
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/me", nil))
 		assert.Equal(t, http.StatusOK, w.Code)
-		assert.JSONEq(t, `{"sub":"dev","email":"dev@kthais.com","name":"","can_sync":false}`, w.Body.String())
+		assert.JSONEq(t, `{"ID":"u1","Subject":"dev","Email":"dev@kthais.com","Name":"Dev User","Role":"viewer"}`, w.Body.String())
+		assert.Equal(t, http.StatusForbidden, serve(r, http.MethodPost, "/sync"))
 
-		w = httptest.NewRecorder()
-		r.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/sync", nil))
-		assert.Equal(t, http.StatusForbidden, w.Code)
+		r = guarded(auth.NewDevGuard(dev, with(auth.RoleOperator), ""))
+		assert.Equal(t, http.StatusAccepted, serve(r, http.MethodPost, "/sync"))
+		assert.Equal(t, http.StatusForbidden, serve(r, http.MethodPost, "/admin"))
+
+		r = guarded(auth.NewDevGuard(dev, with(auth.RoleAdmin), ""))
+		assert.Equal(t, http.StatusOK, serve(r, http.MethodPost, "/admin"))
+	})
+	t.Run("an unknown role in the database grants nothing", func(t *testing.T) {
+		assert.Equal(t, http.StatusForbidden, serve(guarded(auth.NewDevGuard(dev, with("superuser"), "")), http.MethodGet, "/me"))
+	})
+	t.Run("outside the domain: 403", func(t *testing.T) {
+		assert.Equal(t, http.StatusForbidden, serve(guarded(auth.NewDevGuard(dev, with(auth.RoleAdmin), "example.org")), http.MethodGet, "/me"))
+	})
+	t.Run("the database failing fails closed", func(t *testing.T) {
+		r := guarded(auth.NewDevGuard(dev, directory{err: errors.New("connection refused")}, ""))
+		assert.Equal(t, http.StatusInternalServerError, serve(r, http.MethodGet, "/me"))
+		assert.Equal(t, http.StatusInternalServerError, serve(r, http.MethodPost, "/admin"))
 	})
 }
 

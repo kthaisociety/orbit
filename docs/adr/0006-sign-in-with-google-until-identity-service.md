@@ -1,6 +1,6 @@
 # 0006. Sign in with Google until identity-service is live
 
-Status: Proposed
+Status: Proposed; the allowlists it mentions superseded by 0009
 
 ## Context
 ADR 0004 signs people in through identity-service. Its production environment depends on IT-92 and the

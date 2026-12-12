@@ -55,10 +55,13 @@ type Config struct {
 	// SessionEncryptionKey is independent of the client secret, so each can be rotated on its own.
 	SessionEncryptionKey string
 
-	// Empty lists mean nobody: access is never granted by default.
-	AllowedEmails []string
-	SyncEmails    []string
-	SignInDomain  string
+	// SignInDomain: only addresses in it can sign in or be given access. Who may, and with which role, is
+	// the users table's (docs/adr/0009), not config.
+	SignInDomain string
+
+	// LegacyAccessVariables are ORBIT_ALLOWED_EMAILS and ORBIT_SYNC_EMAILS if set: 1.0.0's allowlists.
+	// They grant nothing now; the server only warns about them.
+	LegacyAccessVariables []string
 
 	// DevUserEmail signs every request in as this user; Validate refuses it outside local.
 	DevUserEmail string
@@ -89,8 +92,7 @@ func load() *Config {
 		OIDCClientID:           strings.TrimSpace(getEnv("OIDC_CLIENT_ID", "")),
 		OIDCClientSecret:       strings.TrimSpace(getEnv("OIDC_CLIENT_SECRET", "")),
 		SessionEncryptionKey:   strings.TrimSpace(getEnv("SESSION_ENCRYPTION_KEY", "")),
-		AllowedEmails:          emailList(getEnv("ORBIT_ALLOWED_EMAILS", "")),
-		SyncEmails:             emailList(getEnv("ORBIT_SYNC_EMAILS", "")),
+		LegacyAccessVariables:  legacyAccessVariables(),
 		SignInDomain:           strings.ToLower(strings.TrimPrefix(strings.TrimSpace(getEnv("SIGN_IN_DOMAIN", "")), "@")),
 		DevUserEmail:           strings.TrimSpace(getEnv("DEV_USER_EMAIL", "")),
 	}
@@ -125,10 +127,6 @@ func (c *Config) SessionKey() ([]byte, error) {
 		}
 	}
 	return nil, errors.New("SESSION_ENCRYPTION_KEY must be base64 (openssl rand -base64 32)")
-}
-
-func (c *Config) Policy() auth.Policy {
-	return auth.NewPolicy(c.AllowedEmails, c.SyncEmails, c.SignInDomain)
 }
 
 func (c *Config) Validate() error {
@@ -213,18 +211,6 @@ func (c *Config) Validate() error {
 		problems = append(problems, "LUMA_SERVICE_WRITE_SECRET must differ from LUMA_SERVICE_SECRET")
 	}
 
-	for _, e := range append(slices.Clone(c.AllowedEmails), c.SyncEmails...) {
-		if !strings.Contains(e, "@") {
-			problems = append(problems, fmt.Sprintf("%q in ORBIT_ALLOWED_EMAILS or ORBIT_SYNC_EMAILS isn't an email address", e))
-		}
-	}
-	// The lists can't disagree about a person: sync implies access.
-	for _, e := range c.SyncEmails {
-		if !slices.Contains(c.AllowedEmails, e) {
-			problems = append(problems, fmt.Sprintf("%s is in ORBIT_SYNC_EMAILS but not in ORBIT_ALLOWED_EMAILS", e))
-		}
-	}
-
 	if len(missing) > 0 {
 		slices.Sort(missing)
 		problems = append([]string{"missing required environment variables: " + strings.Join(missing, ", ")}, problems...)
@@ -259,16 +245,14 @@ func isLoopback(host string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-func emailList(raw string) []string {
-	var out []string
-	for _, f := range strings.FieldsFunc(raw, func(r rune) bool { return r == ',' || r == ' ' || r == '\n' || r == '\t' }) {
-		e := strings.ToLower(strings.TrimSpace(f))
-		if e != "" && !slices.Contains(out, e) {
-			out = append(out, e)
+func legacyAccessVariables() []string {
+	var set []string
+	for _, name := range []string{"ORBIT_ALLOWED_EMAILS", "ORBIT_SYNC_EMAILS"} {
+		if _, ok := os.LookupEnv(name); ok {
+			set = append(set, name)
 		}
 	}
-	slices.Sort(out)
-	return out
+	return set
 }
 
 // syncMode: unset or empty is dry-run, the safe choice.

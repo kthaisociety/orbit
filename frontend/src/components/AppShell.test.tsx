@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import type { User } from '../api'
 import { primaryNav, secondaryNav } from '../navigation'
+import { SessionContext } from '../session'
 import { AppShell } from './AppShell'
 
 beforeEach(() => {
@@ -24,7 +26,7 @@ test('only built sections are links; planned ones are marked coming soon', () =>
   renderShell()
 
   const nav = screen.getAllByRole('navigation', { name: 'Main' })[0]
-  for (const item of [...primaryNav, ...secondaryNav]) {
+  for (const item of [...primaryNav, ...secondaryNav].filter((i) => !i.adminOnly)) {
     if (item.href) {
       expect(within(nav).getByRole('link', { name: item.label })).toHaveAttribute('href', item.href)
     } else {
@@ -33,6 +35,7 @@ test('only built sections are links; planned ones are marked coming soon', () =>
     }
   }
   expect(within(nav).getAllByRole('link')).toHaveLength(1)
+  expect(within(nav).queryByRole('link', { name: 'Access' })).not.toBeInTheDocument()
   const planned = [...primaryNav, ...secondaryNav].filter((item) => !item.href).length
   expect(within(nav).getAllByText('Soon')).toHaveLength(planned)
   expect(within(nav).queryByText(/Dimmed sections/)).not.toBeInTheDocument()
@@ -83,4 +86,38 @@ test('the mobile menu closes from its close button', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Close menu' }))
 
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+function renderShellAs(user: User) {
+  return render(
+    <SessionContext.Provider value={{ user, signOut: vi.fn(), expired: vi.fn(), reload: vi.fn() }}>
+      <AppShell activeId="access">
+        <p>Page content</p>
+      </AppShell>
+    </SessionContext.Provider>,
+  )
+}
+
+const person = (role: User['role']): User => ({
+  id: 'u1',
+  sub: 's',
+  email: 'p@kthais.com',
+  name: 'P',
+  role,
+  can_sync: role !== 'viewer',
+  can_manage_access: role === 'admin',
+})
+
+test('only admins see Access in the navigation', () => {
+  for (const role of ['viewer', 'operator'] as const) {
+    const { unmount } = renderShellAs(person(role))
+    expect(screen.queryByRole('link', { name: 'Access' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Access')).not.toBeInTheDocument()
+    unmount()
+  }
+
+  renderShellAs(person('admin'))
+  const nav = screen.getAllByRole('navigation', { name: 'Main' })[0]
+  expect(within(nav).getByRole('link', { name: 'Access' })).toHaveAttribute('href', '/access')
+  expect(within(nav).getByRole('link', { name: 'Access' })).toHaveAttribute('aria-current', 'page')
 })
